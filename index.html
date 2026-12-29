@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-o+rmaDZ/qMfRETuOBZ2q1ZYxBUN+uwvnWa5R6Si+MNg='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-mv+yUy3ukKT3+0p6mc29oVHJnYaQtmEXfynrX3TcnKg='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -1155,6 +1155,7 @@ tbody tr { transition: background .16s var(--ease); }
   scroll-behavior: smooth;
 }
 .qe-log > *:first-child { margin-top: auto; }
+.qe-log { overflow-anchor: none; }
 .qe-msg { display: flex; gap: .5rem; align-items: flex-end; max-width: 100%; animation: msgIn .26s var(--ease) both; }
 @keyframes msgIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 .qe-msg .qe-bubble {
@@ -2031,7 +2032,7 @@ html[data-theme="escuro"] .qe-learn, html[data-theme-resolved="escuro"] .qe-lear
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v10.9</span>
+        <span class="app-version">v11.1</span>
       </div>
     </aside>
 
@@ -4783,6 +4784,16 @@ function row(label, value, sub = '') {
   return `<tr><td>${esc(label)}${sub ? `<br><span class="help-text">${esc(sub)}</span>` : ''}</td><td class="num"><strong>${esc(value)}</strong></td></tr>`;
 }
 
+let glFilter = 'todos';
+const GL_FILTERS = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'Jejum', label: 'Jejum' },
+  { value: 'Antes da refeição', label: 'Antes' },
+  { value: '1h após a refeição', label: '1h' },
+  { value: '2h após a refeição', label: '2h' },
+  { value: 'Aleatória', label: 'Aleatória' },
+];
+
 function renderArquivoView(root, ctx) {
   const { state, navigate } = ctx;
   const today = todayLocalISO();
@@ -4810,7 +4821,11 @@ function renderArquivoView(root, ctx) {
   const prenatalDone = (state.prenatalAppointments || []).filter((a) => a.date && a.date <= birthDate);
   const gestMemories = (state.memories || []).filter((m) => !state.birth || m.date < state.birth.date).length;
   const finalWeek = gaAtBirth ? weekInfo(gaAtBirth.weeks) : null;
-  const glSeries = glucoseSeries(state.glucoseReadings, 30);
+  const glAll = glucoseSeries(state.glucoseReadings, 30);
+  const glSeries = glFilter === 'todos' ? glAll : glAll.filter((r) => (r.context || '') === glFilter);
+  const glAvg = glSeries.length ? Math.round(glSeries.reduce((a, r) => a + r.value, 0) / glSeries.length) : 0;
+  const glMin = glSeries.length ? Math.min(...glSeries.map((r) => r.value)) : 0;
+  const glMax = glSeries.length ? Math.max(...glSeries.map((r) => r.value)) : 0;
 
   root.innerHTML = `
     <div class="page-header">
@@ -4884,8 +4899,15 @@ function renderArquivoView(root, ctx) {
         </section>
 
         ${glucose.count ? `<section class="card">
-          <div class="section-head"><div><h3>Glicose</h3><p class="help-text">${plural(glucose.count, 'medição', 'medições')} · média ${glucose.avg} mg/dL · faixa ${glucose.min}–${glucose.max} mg/dL</p></div></div>
-          ${lineChart(glSeries.map((r) => ({ label: formatDateShort(r.date), value: r.value, title: `${formatDateBR(r.date)} ${r.time || ''} · ${r.value} mg/dL (${r.context})` })), { ariaLabel: 'Medições de glicose da gestação' })}
+          <div class="section-head"><div><h3>Glicose</h3><p class="help-text">${glFilter === 'todos'
+            ? `${plural(glSeries.length, 'medição', 'medições')} · média ${glAvg} mg/dL · faixa ${glMin}–${glMax} mg/dL`
+            : `${plural(glSeries.length, 'medição', 'medições')} em ${esc(glFilter.toLowerCase())} · média ${glAvg} mg/dL · faixa ${glMin}–${glMax} mg/dL`}</p></div></div>
+          <div class="seg" role="group" aria-label="Filtrar o gráfico de glicose" style="flex-wrap:wrap;gap:.25rem;margin-bottom:.7rem">
+            ${GL_FILTERS.map((f) => `<button type="button" class="seg-btn" data-gl-filter="${esc(f.value)}" aria-pressed="${glFilter === f.value}">${f.label}</button>`).join('')}
+          </div>
+          ${glSeries.length
+            ? lineChart(glSeries.map((r) => ({ label: formatDateShort(r.date), value: r.value, title: `${formatDateBR(r.date)} ${r.time || ''} · ${r.value} mg/dL (${r.context})` })), { ariaLabel: 'Medições de glicose da gestação' })
+            : '<p class="help-text">Nenhuma medição nesse momento ainda. Toque em Todos para ver tudo.</p>'}
         </section>` : ''}
 
         <section class="card">
@@ -4944,6 +4966,9 @@ function renderArquivoView(root, ctx) {
 
   root.querySelector('#btn-back-gest').onclick = () => reopenGestation(ctx);
   root.querySelector('#btn-back-gest-2').onclick = () => reopenGestation(ctx);
+  root.querySelectorAll('[data-gl-filter]').forEach((b) => {
+    b.onclick = () => { glFilter = b.dataset.glFilter || 'todos'; renderArquivoView(root, ctx); };
+  });
 }
 
 return { renderArquivoView };
@@ -5069,9 +5094,10 @@ function signOut() {
 
 /* Sair do diário da família só neste aparelho: a conexão e a conta ficam. */
 function leaveFamily() {
+  /* A ordem importa: saveCfg() grava a variável familyId, então ela precisa estar nula antes. */
+  familyId = null;
   cfg = { ...cfg, familyId: null, code: null };
   saveCfg();
-  familyId = null;
   setStatus({ kind: 'local', text: 'Só neste aparelho' });
 }
 
@@ -6518,10 +6544,22 @@ const { addGlucose } = __m['js/actions.js'];
 
 
 
+let gluFilter = 'todos';
+const GLU_FILTERS = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'Jejum', label: 'Jejum' },
+  { value: 'Antes da refeição', label: 'Antes' },
+  { value: '1h após a refeição', label: '1h' },
+  { value: '2h após a refeição', label: '2h' },
+  { value: 'Aleatória', label: 'Aleatória' },
+];
+
 function glucoseCardHtml(state) {
-  const all = glucoseSeries(state.glucoseReadings, 0);
+  const allRaw = glucoseSeries(state.glucoseReadings, 0);
+  const all = gluFilter === 'todos' ? allRaw : allRaw.filter((r) => (r.context || '') === gluFilter);
   const stats = glucoseStats(all);
-  const shown = glucoseSeries(state.glucoseReadings, 20);
+  const shownRaw = glucoseSeries(state.glucoseReadings, 20);
+  const shown = gluFilter === 'todos' ? shownRaw : shownRaw.filter((r) => (r.context || '') === gluFilter);
   const refMin = state.careSettings?.glucoseRefMin;
   const refMax = state.careSettings?.glucoseRefMax;
   const hasRef = Number.isFinite(refMin) && Number.isFinite(refMax);
@@ -6551,8 +6589,13 @@ function glucoseCardHtml(state) {
         <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
       </form>
 
+      <div class="chip-row" role="group" aria-label="Filtrar o gráfico de glicose" style="margin:.1rem 0 .55rem">
+        ${GLU_FILTERS.map((f) => `<button type="button" class="chip ${gluFilter === f.value ? 'active' : ''}" data-glu-filter="${esc(f.value)}">${esc(f.label)}</button>`).join('')}
+      </div>
       ${points.length ? lineChart(points, { refMin: hasRef ? refMin : undefined, refMax: hasRef ? refMax : undefined, ariaLabel: 'Glicose ao longo do tempo', height: 200 })
-        : `<div class="chart-empty">O gráfico aparece a partir do primeiro registro.<br>${icon('chart')}</div>`}
+        : gluFilter === 'todos'
+          ? `<div class="chart-empty">O gráfico aparece a partir do primeiro registro.<br>${icon('chart')}</div>`
+          : `<div class="chart-empty">Nenhuma medição em ${esc(gluFilter.toLowerCase())} ainda.<br>Toque em Todos para ver o gráfico inteiro.</div>`}
 
       ${hasRef ? `<p class="help-text" style="margin-top:.3rem">Faixa informada por você: ${refMin}–${refMax} mg/dL. O app não interpreta os valores.</p>` : '<p class="help-text" style="margin-top:.3rem">O app mostra os valores registrados e não interpreta resultados. A faixa é opcional e serve só como linha visual.</p>'}
 
@@ -6570,6 +6613,9 @@ function glucoseCardHtml(state) {
 }
 
 function bindGlucoseCard(root, ctx) {
+  root.querySelectorAll('[data-glu-filter]').forEach((b) => {
+    b.onclick = () => { gluFilter = b.dataset.gluFilter || 'todos'; if (ctx.render) ctx.render(); };
+  });
   const { state } = ctx;
   let context = 'Jejum';
 
@@ -9366,7 +9412,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v10.9. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v11.1. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -12395,9 +12441,15 @@ function answerItem(id, label) {
 
 function renderPanel() {
   if (!els) return;
+  /* Só desce sozinho quando a pessoa já estava no fim; senão mantém onde ela estava lendo. */
+  const noFim = els.log.scrollTop + els.log.clientHeight >= els.log.scrollHeight - 48;
+  const parado = els.log.scrollTop;
+  const suave = els.log.style.scrollBehavior;
+  els.log.style.scrollBehavior = 'auto';
   els.log.innerHTML = ui.log.map(messageHtml).join('') || '';
   els.chips.innerHTML = chipsHtml();
-  els.log.scrollTop = els.log.scrollHeight;
+  els.log.scrollTop = noFim ? els.log.scrollHeight : parado;
+  els.log.style.scrollBehavior = suave;
 }
 
 function bindPanel() {
@@ -12544,7 +12596,6 @@ function syncViewport() {
   const top = vv ? vv.offsetTop : 0;
   els.root.style.setProperty('--qe-vh', `${Math.round(h)}px`);
   els.root.style.setProperty('--qe-top', `${Math.round(top)}px`);
-  if (els.log) els.log.scrollTop = els.log.scrollHeight;
 }
 
 function open() {
@@ -12826,7 +12877,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '10.9';
+const APP_VERSION = '11.1';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;
@@ -12896,6 +12947,74 @@ function swStatusText() {
   if (navigator.serviceWorker.controller) return 'Guardado neste aparelho: o app abre mesmo sem internet.';
   return 'Preparando o modo offline. Abra o app mais uma vez com internet para guardar.';
 }
+/* ---- rascunho de campo: digitar, sair do app e voltar não perde o que estava escrito ---- */
+const DRAFT_KEY = 'diario-rascunhos';
+const DRAFT_TTL = 86400000;
+function draftsRead() {
+  try { const raw = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return raw && typeof raw === 'object' ? raw : {}; } catch { return {}; }
+}
+function draftsWrite(next) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(next)); } catch { /* segue sem guardar */ } }
+/* Só texto digitado à mão entra no rascunho: data, hora, caixas e listas são do próprio app. */
+const DRAFT_TYPES = ['text', 'url', 'email', 'tel', 'number', 'search'];
+const DRAFT_SECRET = /(senha|pass|secret|token|otp|pin)/i;
+function purgeSecretDrafts() {
+  const all = draftsRead();
+  let changed = false;
+  for (const id of Object.keys(all)) {
+    const el = document.getElementById(id);
+    const isSecret = DRAFT_SECRET.test(id) || (el && el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'password');
+    if (isSecret) { delete all[id]; changed = true; }
+  }
+  if (changed) draftsWrite(all);
+}
+function draftId(el) {
+  if (!el || !el.id) return null;
+  if (DRAFT_SECRET.test(el.id)) return null;
+  if (el.tagName === 'TEXTAREA') return el.id;
+  if (el.tagName === 'INPUT' && DRAFT_TYPES.includes(String(el.type || 'text').toLowerCase())) return el.id;
+  return null;
+}
+function saveDraft(el) {
+  const id = draftId(el);
+  if (!id) return;
+  const all = draftsRead();
+  all[id] = { v: el.value, t: Date.now() };
+  draftsWrite(all);
+}
+function clearDrafts(ids) {
+  const all = draftsRead();
+  let changed = false;
+  for (const id of ids) if (Object.hasOwn(all, id)) { delete all[id]; changed = true; }
+  if (changed) draftsWrite(all);
+}
+function restoreDrafts() {
+  purgeSecretDrafts();
+  const all = draftsRead();
+  const now = Date.now();
+  let changed = false;
+  for (const [id, entry] of Object.entries(all)) {
+    if (!entry || now - Number(entry.t || 0) > DRAFT_TTL) { delete all[id]; changed = true; continue; }
+    const el = document.getElementById(id);
+    if (!el || typeof el.value !== 'string' || el.type === 'file') continue;
+    if (el.value !== String(entry.v ?? '')) el.value = String(entry.v ?? '');
+  }
+  if (changed) draftsWrite(all);
+}
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) && draftId(el)) saveDraft(el);
+}, true);
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) && draftId(el)) saveDraft(el);
+}, true);
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  if (!form || form.tagName !== 'FORM') return;
+  const ids = [...form.querySelectorAll('input[id], textarea[id], select[id]')].map((el) => el.id);
+  if (ids.length) clearDrafts(ids);
+}, true);
+
 window.__diarioApp = { version: APP_VERSION, isInstalledApp, swStatusText, exportBackupFile, markBackupDone, backupPrefs };
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -12983,6 +13102,7 @@ function render() {
       renderTodayView(rootEl, ctx);
   }
   renderBackupNudge(rootEl);
+  restoreDrafts();
 }
 
 buildNav();

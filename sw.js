@@ -1,7 +1,7 @@
 /* Diário do Condado — service worker.
    Regra de ouro: a página (navegação) vem SEMPRE da rede primeiro.
    O cache só entra quando não há internet, para nunca prender ninguém numa versão antiga. */
-const VERSION = 'v10.9-1';
+const VERSION = 'v11.1-1';
 const CACHE = `diario-${VERSION}`;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
