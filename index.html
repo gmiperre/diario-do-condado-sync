@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-TH8tVueK0dIEhW3S97nbzZd8wsy81+B/VBIuHF/lrn0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-uAJqysg6JGSqlPyOXoeGput6tIOmA12orxyOaJBsLy0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <script>try{var s=JSON.parse(localStorage.getItem('diario-do-condado-v1')||'null');var t=s&&s.theme;var h=document.documentElement;if(t==='claro'||t==='escuro'){h.setAttribute('data-theme',t);h.setAttribute('data-theme-resolved',t);}else{var d=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);h.setAttribute('data-theme-resolved',d?'escuro':'claro');}}catch(e){}</script>
   <title>Diário do Condado</title>
@@ -1928,6 +1928,16 @@ body:has(#sync-card) .qe-fab { opacity: 0; pointer-events: none; }
 html[data-theme="escuro"] .sync-step { background: rgba(255,255,255,.02); }
 html[data-theme="escuro"] .sync-step.is-done { background: #1e2a1d; border-color: #3d5a3c; }
 html[data-theme="escuro"] .sync-step.is-done .sync-step-done { color: #cfe4c8; }
+.chart-empty svg { width: 34px; height: 34px; margin-top: .45rem; stroke: currentColor; fill: none; stroke-width: 1.6; opacity: .65; }
+.more-sheet { position: fixed; inset: 0; z-index: 96; display: grid; align-items: end; }
+.more-sheet.hidden { display: none; }
+.more-backdrop { position: absolute; inset: 0; background: rgba(30, 33, 26, .38); }
+.more-panel { position: relative; margin: 0 auto; width: 100%; max-width: 560px; background: var(--surface); border-radius: 22px 22px 0 0; padding: .95rem 1rem calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -18px 40px -22px rgba(30, 40, 25, .5); }
+.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.more-item { display: flex; align-items: center; gap: .55rem; padding: .72rem .8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); font: inherit; font-weight: 600; font-size: .9rem; color: var(--ink); cursor: pointer; text-align: left; }
+.more-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; flex: 0 0 auto; }
+.more-item.active { border-color: var(--moss); background: var(--moss-tint); color: var(--moss); }
+@media (min-width: 861px) { .more-sheet { display: none !important; } }
 </style>
 </head>
 <body>
@@ -4980,6 +4990,14 @@ function signOut() {
   setStatus({ kind: 'local', text: 'Só neste aparelho' });
 }
 
+/* Sair do diário da família só neste aparelho: a conexão e a conta ficam. */
+function leaveFamily() {
+  cfg = { ...cfg, familyId: null, code: null };
+  saveCfg();
+  familyId = null;
+  setStatus({ kind: 'local', text: 'Só neste aparelho' });
+}
+
 /* ---------- família ---------- */
 async function createFamily(name) {
   const rows = await request('/rest/v1/rpc/create_family', { method: 'POST', body: JSON.stringify({ p_name: name || 'Nosso diário' }) });
@@ -5537,7 +5555,7 @@ function configure(url, anonKey) {
   saveCfg();
 }
 
-return { init, schedule, syncNow, mergeDocs, stampDiff, statusHtml, cardHtml, bindCard, configured, signedIn, configure, signIn, signUp, signOut, createFamily, joinFamily, familyId: () => familyId, status: () => status };
+return { init, schedule, syncNow, mergeDocs, stampDiff, statusHtml, cardHtml, bindCard, configured, signedIn, configure, signIn, signUp, signOut, leaveFamily, createFamily, joinFamily, familyId: () => familyId, status: () => status };
 })();
 
 __m['js/views/today.js'] = (function () {
@@ -5702,15 +5720,15 @@ function renderTodayView(root, ctx) {
       <div class="stack">
         <section class="card">
           <div class="section-head"><div><h3>O que os registros dizem</h3><p class="help-text">Resumo automático dos últimos 7 dias.</p></div>
-            <button type="button" class="btn btn-ghost btn-sm" data-go="cuidados">Ver cuidados</button></div>
+            <button type="button" class="btn btn-ghost btn-sm" data-go="mae">Ver na aba Mãe</button></div>
           ${glucose.count ? insightRow('chart', `Glicose: ${glucose.last.value} mg/dL no último registro`, `${plural(glucose.count, 'registro', 'registros')} · média ${glucose.avg} · faixa ${glucose.min}–${glucose.max} mg/dL`) : insightRow('chart', 'Glicose sem registros', 'Use o atalho Glicose para anotar uma medição.')}
           ${insightRow('droplet', `${litersLabel(waterMl)} de água hoje`, `referência ${litersLabel(waterRef)} · média de ${litersLabel(waterAvg)} nos últimos 7 dias`)}
           ${insightRow('baby', `${mov.todayCount} ${mov.todayCount === 1 ? 'movimento do bebê hoje' : 'movimentos do bebê hoje'}`, mov.last ? `Último em ${formatDateBR(mov.last.date)}${mov.last.time ? ` às ${mov.last.time}` : ''}` : 'Nenhum movimento registrado ainda. Use o atalho Movimento.')}
-          ${sleepAvgMin !== null ? insightRow('moon', `Sono dela: média de ${formatDuration(sleepAvgMin)}`, 'O que você anota em Cuidados aparece aqui.') : insightRow('moon', 'Sono dela sem registro', 'Dá para anotar em Cuidados, no diário da mãe.')}
+          ${sleepAvgMin !== null ? insightRow('moon', `Sono dela: média de ${formatDuration(sleepAvgMin)}`, 'O que você anota na aba Mãe aparece aqui.') : insightRow('moon', 'Sono dela sem registro', 'Dá para anotar na aba Mãe, em Meu dia.')}
         </section>
 
         <section class="card">
-          <div class="section-head"><div><h3>Movimentos do bebê por dia</h3><p class="help-text">Últimos 7 dias.</p></div><button type="button" class="btn btn-ghost btn-sm" data-go="cuidados">Cuidados</button></div>
+          <div class="section-head"><div><h3>Movimentos do bebê por dia</h3><p class="help-text">Últimos 7 dias.</p></div><button type="button" class="btn btn-ghost btn-sm" data-go="mae" data-section="movimentos">Mãe</button></div>
           ${barChart(mov.series.map((d) => ({ label: d.label, value: d.value, title: `${formatDateBR(d.day)}: ${d.value} movimento(s)` })), { ariaLabel: 'Movimentos do bebê nos últimos 7 dias' })}
           <p class="help-text" style="margin-top:.5rem">${mov.weekTotal ? `${plural(mov.weekTotal, 'registro', 'registros')} em 7 dias · média ${mov.avgPerDay ? mov.avgPerDay.toFixed(1) : '—'} por dia com registro.` : 'Sem movimentos registrados nos últimos 7 dias.'}</p>
         </section>
@@ -5732,7 +5750,7 @@ function renderTodayView(root, ctx) {
         </section>
 
         <section class="card">
-          <div class="section-head"><div><h3>Plano de parto</h3></div><button type="button" class="btn btn-ghost btn-sm" data-go="cuidados">Abrir</button></div>
+          <div class="section-head"><div><h3>Plano de parto</h3></div><button type="button" class="btn btn-ghost btn-sm" data-go="cuidados" data-section="parto">Abrir</button></div>
           <div class="progress-row"><div class="progress"><div class="progress-fill" style="width:${planPct}%"></div></div><span class="progress-num">${planPct}%</span></div>
           <p class="help-text" style="margin-top:.5rem">${planFilledCount} de ${planFields.length} campos preenchidos · ${plural(bagDone, 'item conferido na mala', 'itens conferidos na mala')}</p>
         </section>
@@ -6564,19 +6582,19 @@ const SYMPTOMS = ['Dor de cabeça', 'Enjoo', 'Mal-estar', 'Tontura', 'Azia', 'C�
 
 function renderCuidadosView(root, ctx) {
   if (ctx.section) { tab = ctx.section; ctx.section = undefined; }
+  if (tab !== 'parto') tab = 'listas';
 
   root.innerHTML = `
     <div class="page-header">
       <div>
         <p class="eyebrow">Organização da família</p>
         <h2 class="page-title">Cuidados</h2>
-        <p class="page-subtitle">Listas de preparação e o diário da mãe, com retorno do que foi registrado.</p>
+        <p class="page-subtitle">Listas de preparação e o plano de parto. O dia a dia da mãe fica na aba Mãe.</p>
       </div>
       <div class="btn-row" id="cuidados-actions"></div>
     </div>
     <div class="tabs" role="tablist">
       <button type="button" class="tab-btn ${tab === 'listas' ? 'active' : ''}" data-tab="listas" role="tab" aria-selected="${tab === 'listas'}">Listas</button>
-      <button type="button" class="tab-btn ${tab === 'mae' ? 'active' : ''}" data-tab="mae" role="tab" aria-selected="${tab === 'mae'}">Cuidado da mãe</button>
       <button type="button" class="tab-btn ${tab === 'parto' ? 'active' : ''}" data-tab="parto" role="tab" aria-selected="${tab === 'parto'}">Parto</button>
     </div>
     <div id="cuidados-body"></div>
@@ -6587,9 +6605,8 @@ function renderCuidadosView(root, ctx) {
   });
 
   const body = root.querySelector('#cuidados-body');
-  if (tab === 'listas') renderLists(body, ctx, root.querySelector('#cuidados-actions'));
-  else if (tab === 'parto') renderParto(body, ctx, root.querySelector('#cuidados-actions'));
-  else renderCare(body, ctx, root.querySelector('#cuidados-actions'));
+  if (tab === 'parto') renderPartoPlan(body, ctx, root.querySelector('#cuidados-actions'));
+  else renderLists(body, ctx, root.querySelector('#cuidados-actions'));
 }
 
 /* ------------------------------ listas ------------------------------ */
@@ -7129,6 +7146,77 @@ function stopPartoTimer() {
   }
 }
 
+/* ------------------------------ aba Mãe ------------------------------ */
+
+let maeTab = 'cuidado';
+
+function renderMaeView(root, ctx) {
+  const baby = __m['js/phase.js'].isBaby(ctx.state);
+  const tabs = baby ? [['cuidado', 'Meu dia']] : [['cuidado', 'Meu dia'], ['contracoes', 'Contrações'], ['movimentos', 'Movimentos']];
+  if (ctx.section) { maeTab = ctx.section; ctx.section = undefined; }
+  if (!tabs.some(([id]) => id === maeTab)) maeTab = 'cuidado';
+
+  root.innerHTML = `
+    <div class="page-header">
+      <div>
+        <p class="eyebrow">Caderno da mãe</p>
+        <h2 class="page-title">Mãe</h2>
+        <p class="page-subtitle">${baby
+          ? 'Água, sono e ocorrências do seu dia. O que foi da gestação fica guardado no Arquivo.'
+          : 'Água, sono, ocorrências, contrações e os movimentos do bebê, num lugar só.'}</p>
+      </div>
+      <div class="btn-row" id="mae-actions"></div>
+    </div>
+    ${tabs.length > 1 ? `<div class="tabs" role="tablist">
+      ${tabs.map(([id, label]) => `<button type="button" class="tab-btn ${maeTab === id ? 'active' : ''}" data-tab="${id}" role="tab" aria-selected="${maeTab === id}">${label}</button>`).join('')}
+    </div>` : ''}
+    <div id="mae-body"></div>
+  `;
+
+  root.querySelectorAll('[data-tab]').forEach((b) => {
+    b.onclick = () => { maeTab = b.dataset.tab; renderMaeView(root, ctx); };
+  });
+
+  const body = root.querySelector('#mae-body');
+  const actions = root.querySelector('#mae-actions');
+  if (maeTab === 'contracoes') renderContracoes(body, ctx, actions);
+  else if (maeTab === 'movimentos') renderMovimentos(body, ctx, actions);
+  else renderCare(body, ctx, actions);
+}
+
+/* A tela de parto já tem contador, movimentos e plano. Aqui ela é montada fora
+   da tela e cada aba leva só os cartões que lhe pertencem. */
+function partoCards(ctx, body, actions) {
+  const stage = document.createElement('div');
+  const stageActions = document.createElement('div');
+  renderParto(stage, ctx, stageActions);
+  if (actions) actions.innerHTML = stageActions.innerHTML;
+  return [...stage.children];
+}
+
+function renderContracoes(body, ctx, actions) {
+  const cards = partoCards(ctx, body, actions);
+  cards.filter((el) => !el.classList.contains('movement-card') && !el.classList.contains('birthplan-card')).forEach((el) => body.append(el));
+  actions.querySelector('#labor-guidance')?.addEventListener('click', () => openGuidanceModal(ctx));
+}
+
+function renderMovimentos(body, ctx, actions) {
+  const cards = partoCards(ctx, body, null);
+  cards.filter((el) => el.classList.contains('movement-card')).forEach((el) => body.append(el));
+  if (actions) actions.innerHTML = '';
+}
+
+function renderPartoPlan(body, ctx, actions) {
+  const cards = partoCards(ctx, body, null);
+  cards.filter((el) => el.classList.contains('birthplan-card')).forEach((el) => body.append(el));
+  if (actions) actions.innerHTML = '';
+  const hint = document.createElement('p');
+  hint.className = 'help-text';
+  hint.style.marginTop = '.5rem';
+  hint.textContent = 'O contador de contrações e os movimentos do bebê ficam na aba Mãe.';
+  body.append(hint);
+}
+
 function renderParto(body, ctx, actions) {
   const { state } = ctx;
   stopPartoTimer();
@@ -7345,9 +7433,42 @@ function renderParto(body, ctx, actions) {
   };
 }
 
+/* Começar do zero: estado vazio de verdade, sem enxoval semeado nem listas prontas,
+   e sem o diário da família puxando tudo de volta na sincronização seguinte. */
+function blankState(ctx) {
+  const base = __m['js/state.js'].createEmptyState();
+  base.enxovalItems = [];
+  base.lists = [];
+  base.theme = ctx.state.theme;
+  return base;
+}
+
+function openResetModal(ctx) {
+  const syncMod = __m['js/sync.js'];
+  const inFamily = Boolean(syncMod.familyId && syncMod.familyId());
+  openModal('Começar do zero', `<form id="reset-form" class="stack">
+    <p class="help-text">Apaga o que está neste navegador: registros do dia a dia, memórias, enxoval, listas, gestação e nome do bebê. O tema escolhido e a conexão com o Supabase ficam.</p>
+    ${inFamily ? `<div class="guidance-box"><p style="margin:0">O diário da família na nuvem <strong>não é apagado</strong> por aqui. Este aparelho vai sair dele — senão os dados voltam na próxima sincronização. Para quem está na família, o diário continua como está.</p></div>` : ''}
+    <p class="help-text">Se quiser guardar o que existe hoje, baixe um backup antes.</p>
+    <div class="btn-row"><button type="submit" class="btn btn-danger">Apagar tudo</button><button type="button" class="btn btn-secondary" id="reset-cancel">Cancelar</button></div>
+  </form>`, (body, close) => {
+    body.querySelector('#reset-cancel').onclick = close;
+    body.querySelector('#reset-form').onsubmit = (e) => {
+      e.preventDefault();
+      if (inFamily) syncMod.leaveFamily();
+      const ok = ctx.replaceState(blankState(ctx));
+      close();
+      if (ok) {
+        if (ctx.navigate) ctx.navigate('hoje');
+        toast(inFamily ? 'Diário zerado. Este aparelho saiu do diário da família.' : 'Diário zerado');
+      }
+    };
+  });
+}
+
 function openGuidanceModal(ctx) {
   openModal('Orientação da equipe', `<form id="guide-form" class="stack">
-    <p class="help-text">Copie aqui o que a equipe combinou com vocês. Fica visível na aba Parto, sem internet.</p>
+    <p class="help-text">Copie aqui o que a equipe combinou com vocês. Fica visível na aba Mãe, em Contrações, sem internet.</p>
     <div class="form-field"><label for="g-text">Orientação</label><textarea id="g-text" maxlength="800" placeholder="ex.: ligar para a maternidade quando as contrações estiverem de 5 em 5 minutos">${esc(ctx.state.laborGuidance)}</textarea></div>
     <div class="btn-row"><button type="submit" class="btn btn-primary">Salvar</button><button type="button" class="btn btn-secondary" id="g-cancel">Cancelar</button></div>
   </form>`, (body, close) => {
@@ -7484,7 +7605,7 @@ function openBirthPlanModal(ctx) {
   });
 }
 
-return { renderCuidadosView };
+return { renderCuidadosView, renderMaeView, openResetModal };
 })();
 __m['js/storeMatcher.js'] = (function () {
 const SUPPORTED_STORES = [
@@ -9089,6 +9210,7 @@ const { plural, calculateGestationalAge, formatDateBR, todayLocalISO } = __m['js
 const { isBaby, birthLabel, birthValid } = __m['js/phase.js'];
 const { openBirthModal, reopenGestation, undoBirth } = __m['js/phaseActions.js'];
 const { openGestationModal } = __m['js/views/today.js'];
+const { openResetModal } = __m['js/views/cuidados.js'];
 const theme = __m['js/theme.js'];
 const sync = __m['js/sync.js'];
 
@@ -9234,11 +9356,7 @@ function renderSettingsView(root, ctx) {
     if (ok) toast('Lista base adicionada');
   };
 
-  root.querySelector('#btn-reset').onclick = () => {
-    if (!confirmAction('Apagar todos os dados deste navegador e começar do zero? Baixe um backup antes.')) return;
-    if (!confirmAction('Confirma? Esta ação não pode ser desfeita sem o backup.')) return;
-    if (replaceState(createEmptyState())) toast('Diário reiniciado');
-  };
+  root.querySelector('#btn-reset').onclick = () => openResetModal(ctx);
 
   root.querySelector('#inp-import').onchange = async (e) => {
     const preview = root.querySelector('#import-preview');
@@ -10175,7 +10293,7 @@ function mapSvg(journey, night = false) {
 const ACTIONS = {
   ultrassom: { label: 'Abrir o pré-natal', route: 'agenda', section: 'prenatal', icon: 'calendar' },
   morfo: { label: 'Abrir o pré-natal', route: 'agenda', section: 'prenatal', icon: 'calendar' },
-  chute: { label: 'Registrar movimento', route: 'cuidados', section: 'parto', icon: 'baby' },
+  chute: { label: 'Registrar movimento', route: 'mae', section: 'movimentos', icon: 'baby' },
   trimestre1: { label: 'Ver a semana de vocês', route: 'today', icon: 'sun' },
   barriga: { label: 'Ver a semana de vocês', route: 'today', icon: 'sun' },
   conexao: { label: 'Ver a semana de vocês', route: 'today', icon: 'sun' },
@@ -11890,7 +12008,7 @@ const { closeModal, showGlobalAlert } = __m['js/components.js'];
 const { icon } = __m['js/icons.js'];
 const { renderTodayView } = __m['js/views/today.js'];
 const { renderAgendaView } = __m['js/views/agenda.js'];
-const { renderCuidadosView } = __m['js/views/cuidados.js'];
+const { renderCuidadosView, renderMaeView } = __m['js/views/cuidados.js'];
 const { renderEnxovalView } = __m['js/views/enxoval.js'];
 const { renderBebeView } = __m['js/views/bebe.js'];
 const { renderSettingsView } = __m['js/views/settings.js'];
@@ -11917,12 +12035,13 @@ const sync = __m['js/sync.js'];
 
 const ROUTES = [
   { id: 'today', label: 'Hoje', icon: 'home' },
-  { id: 'agenda', label: 'Agenda', icon: 'calendar' },
-  { id: 'cuidados', label: 'Cuidados', icon: 'heart' },
-  { id: 'enxoval', label: 'Enxoval', icon: 'basket' },
+  { id: 'agenda', label: 'Agenda', icon: 'calendar', more: true },
+  { id: 'cuidados', label: 'Cuidados', icon: 'list', more: true },
+  { id: 'enxoval', label: 'Enxoval', icon: 'basket', more: true },
+  { id: 'mae', label: 'Mãe', icon: 'heart' },
   { id: 'bebe', label: 'Bebê', icon: 'moon' },
   { id: 'memorias', label: 'Memórias', icon: 'sparkle' },
-  { id: 'dados', label: 'Dados', icon: 'gear' },
+  { id: 'dados', label: 'Dados', icon: 'gear', more: true },
   { id: 'jornada', label: 'Jornada', icon: 'map', nav: false },
   { id: 'consulta', label: 'Preparar consulta', icon: 'note', nav: false },
 ];
@@ -12003,27 +12122,74 @@ function routeIcon(r) {
 
 function buildNav() {
   const nav = document.getElementById('main-nav');
-  nav.innerHTML = ROUTES.filter((r) => r.nav !== false).map(
+  const items = ROUTES.filter((r) => r.nav !== false);
+  nav.innerHTML = items.map(
     (r) => `<button type="button" class="nav-btn" data-route="${r.id}">${icon(routeIcon(r))}<span>${routeLabel(r)}</span></button>`
   ).join('');
   nav.querySelectorAll('[data-route]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.route)));
 
+  /* Celular: quatro áreas do dia a dia na barra e o resto numa folha "Mais". */
   const bottom = document.getElementById('bottom-nav');
-  const bottomRoutes = ROUTES.filter((r) => r.nav !== false);
-  bottom.style.gridTemplateColumns = `repeat(${bottomRoutes.length}, 1fr)`;
-  bottom.innerHTML = bottomRoutes
+  const primary = items.filter((r) => !r.more);
+  const extra = [...items.filter((r) => r.more), ...ROUTES.filter((r) => r.nav === false)];
+  bottom.style.gridTemplateColumns = `repeat(${primary.length + 1}, 1fr)`;
+  bottom.innerHTML = primary
     .map((r) => `<button type="button" data-route="${r.id}">${icon(routeIcon(r))}<span>${routeLabel(r)}</span></button>`)
-    .join('');
-  bottom.querySelectorAll('[data-route]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.route)));
+    .join('') + `<button type="button" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet">${icon('more')}<span>Mais</span></button>`;
+  bottom.querySelectorAll('[data-route]').forEach((b) => b.addEventListener('click', () => { closeMoreSheet(); navigate(b.dataset.route); }));
+  bottom.querySelector('#nav-more').addEventListener('click', toggleMoreSheet);
+
+  let sheet = document.getElementById('more-sheet');
+  if (!sheet) {
+    sheet = document.createElement('div');
+    sheet.id = 'more-sheet';
+    sheet.className = 'more-sheet hidden';
+    document.body.append(sheet);
+  }
+  sheet.innerHTML = `<div class="more-backdrop" data-close-more="1"></div>
+    <div class="more-panel" role="dialog" aria-modal="true" aria-label="Mais áreas">
+      <p class="eyebrow" style="margin:.1rem 0 .55rem">Mais áreas</p>
+      <div class="more-grid">
+        ${extra.map((r) => `<button type="button" class="more-item" data-route="${r.id}">${icon(routeIcon(r))}<span>${routeLabel(r)}</span></button>`).join('')}
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-more="1" style="margin-top:.55rem">Fechar</button>
+    </div>`;
+  sheet.querySelectorAll('[data-close-more]').forEach((el) => el.addEventListener('click', closeMoreSheet));
+  sheet.querySelectorAll('[data-route]').forEach((b) => b.addEventListener('click', () => { closeMoreSheet(); navigate(b.dataset.route); }));
 }
 
+function toggleMoreSheet() {
+  const sheet = document.getElementById('more-sheet');
+  if (!sheet) return;
+  const willOpen = sheet.classList.contains('hidden');
+  sheet.classList.toggle('hidden', !willOpen);
+  document.getElementById('nav-more')?.setAttribute('aria-expanded', String(willOpen));
+  if (willOpen) sheet.querySelector('.more-item')?.focus({ preventScroll: true });
+}
+
+function closeMoreSheet() {
+  const sheet = document.getElementById('more-sheet');
+  if (!sheet || sheet.classList.contains('hidden')) return;
+  sheet.classList.add('hidden');
+  document.getElementById('nav-more')?.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
+
 function syncNav() {
-  document.querySelectorAll('#main-nav [data-route], #bottom-nav [data-route]').forEach((btn) => {
+  document.querySelectorAll('#main-nav [data-route], #bottom-nav [data-route], #more-sheet [data-route]').forEach((btn) => {
     const active = btn.dataset.route === currentRoute;
     btn.classList.toggle('active', active);
     if (active) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
+  const moreBtn = document.getElementById('nav-more');
+  if (moreBtn) {
+    const inMore = ROUTES.some((r) => r.id === currentRoute && (r.more || r.nav === false));
+    moreBtn.classList.toggle('active', inMore);
+    if (inMore) moreBtn.setAttribute('aria-current', 'page');
+    else moreBtn.removeAttribute('aria-current');
+  }
 }
 
 function render() {
@@ -12060,6 +12226,10 @@ function render() {
       ctx.section = consumeSection('cuidados');
       if (baby) renderArquivoView(rootEl, ctx);
       else renderCuidadosView(rootEl, ctx);
+      break;
+    case 'mae':
+      ctx.section = consumeSection('mae');
+      renderMaeView(rootEl, ctx);
       break;
     case 'enxoval':
       renderEnxovalView(rootEl, ctx);
