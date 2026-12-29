@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-g2EIjqIlZR5Jydzw05ELpH7f3lTaM1rwJsAWk5hrYzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-TH8tVueK0dIEhW3S97nbzZd8wsy81+B/VBIuHF/lrn0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <script>try{var s=JSON.parse(localStorage.getItem('diario-do-condado-v1')||'null');var t=s&&s.theme;var h=document.documentElement;if(t==='claro'||t==='escuro'){h.setAttribute('data-theme',t);h.setAttribute('data-theme-resolved',t);}else{var d=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);h.setAttribute('data-theme-resolved',d?'escuro':'claro');}}catch(e){}</script>
   <title>Diário do Condado</title>
@@ -1911,6 +1911,23 @@ html[data-theme-resolved="escuro"] .modal-backdrop { background: rgba(8, 10, 6, 
 .sync-card .sync-row input { flex: 1 1 10rem; min-width: 8rem; }
 .sync-card .help-text.is-ok { color: #2E4A33; }
 .sync-card .help-text.is-error { color: #8f3a2e; }
+.sync-card { grid-column: 1 / -1; }
+body:has(#sync-card) .qe-fab { opacity: 0; pointer-events: none; }
+.sync-headline { margin: .2rem 0 .35rem; font-weight: 600; color: var(--ink); }
+.sync-headline.is-ok { color: #2E4A33; }
+.sync-steps { display: grid; gap: .5rem; margin: .7rem 0 .4rem; }
+.sync-step { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem .6rem; border: 1px solid var(--line, #e6dcc6); border-radius: 12px; background: rgba(0,0,0,.015); }
+.sync-step.is-locked { opacity: .55; }
+.sync-step.is-done { border-color: #c9dcc2; background: #f2f7ee; }
+.sync-step-num { flex: 0 0 1.5rem; height: 1.5rem; border-radius: 999px; display: grid; place-items: center; font-size: .78rem; font-weight: 700; background: #E7DEC8; color: #5B5340; }
+.sync-step.is-done .sync-step-num { background: #2E4A33; color: #F7F3E5; }
+.sync-step-body { flex: 1 1 auto; min-width: 0; }
+.sync-step-body strong { display: block; font-size: .95rem; }
+.sync-step-body .help-text { margin: .1rem 0 0; }
+.sync-step-done { color: #2E4A33; font-weight: 600; }
+html[data-theme="escuro"] .sync-step { background: rgba(255,255,255,.02); }
+html[data-theme="escuro"] .sync-step.is-done { background: #1e2a1d; border-color: #3d5a3c; }
+html[data-theme="escuro"] .sync-step.is-done .sync-step-done { color: #cfe4c8; }
 </style>
 </head>
 <body>
@@ -5037,15 +5054,33 @@ function mergeDocs(local, remote) {
   const itemsB = flatten(b);
   const keys = new Set([...itemsA.keys(), ...itemsB.keys()]);
   const winner = new Map();
+  const isBlank = (v) => {
+    if (v === null || v === undefined) return true;
+    if (typeof v === 'string') return v.trim() === '';
+    if (Array.isArray(v)) return v.length === 0;
+    if (typeof v === 'object') return Object.keys(v).length === 0;
+    return false;
+  };
   for (const key of keys) {
     const sa = stampOf(a, key);
     const sb = stampOf(b, key);
     const hasA = itemsA.has(key);
     const hasB = itemsB.has(key);
-    if (hasA && !hasB) winner.set(key, { value: itemsA.get(key), stamp: sa });
-    else if (hasB && !hasA) winner.set(key, { value: itemsB.get(key), stamp: sb });
-    else if (sb > sa) winner.set(key, { value: itemsB.get(key), stamp: sb });
-    else winner.set(key, { value: itemsA.get(key), stamp: sa });
+    if (hasA && !hasB) { winner.set(key, { value: itemsA.get(key), stamp: sa }); continue; }
+    if (hasB && !hasA) { winner.set(key, { value: itemsB.get(key), stamp: sb }); continue; }
+    if (sb > sa) { winner.set(key, { value: itemsB.get(key), stamp: sb }); continue; }
+    if (sa > sb) { winner.set(key, { value: itemsA.get(key), stamp: sa }); continue; }
+    const va = itemsA.get(key);
+    const vb = itemsB.get(key);
+    if (isBlank(va) && !isBlank(vb)) { winner.set(key, { value: vb, stamp: sb }); continue; }
+    if (!isBlank(va) && isBlank(vb)) { winner.set(key, { value: va, stamp: sa }); continue; }
+    if (key === 'scalar:phase') {
+      const birthB = itemsB.get('scalar:birth');
+      const birthA = itemsA.get('scalar:birth');
+      if (!isBlank(birthB) && isBlank(birthA)) { winner.set(key, { value: vb, stamp: sb }); continue; }
+      if (!isBlank(birthA) && isBlank(birthB)) { winner.set(key, { value: va, stamp: sa }); continue; }
+    }
+    winner.set(key, { value: va, stamp: sa });
   }
   const stamps = { ...(b._stamps || {}), ...(a._stamps || {}) };
   const scalarTs = { ...(b._scalarTs || {}), ...(a._scalarTs || {}) };
@@ -5213,159 +5248,273 @@ function cardHtml() {
   const inSession = signedIn();
   const email = (session && session.email) || cfg.lastEmail || '';
   const code = cfg.code || '';
-  const badge = status.kind === 'ok' ? 'badge-ok' : status.kind === 'error' ? 'badge-warn' : '';
-  const label = status.kind === 'ok' ? 'Sincronizado' : status.kind === 'syncing' ? 'Sincronizando' : status.kind === 'error' ? 'Sem sincronizar' : 'Local';
+  const when = status.at ? new Date(status.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const headline = !ready
+    ? 'Passo 1 de 3: conectar ao seu projeto Supabase'
+    : !inSession
+      ? 'Passo 2 de 3: entrar com a sua conta'
+      : !familyId
+        ? 'Passo 3 de 3: criar ou entrar no diário da família'
+        : status.kind === 'syncing'
+          ? 'Sincronizando…'
+          : status.kind === 'error'
+            ? 'Tudo pronto, mas a última sincronização falhou. Toque em Sincronizar agora.'
+            : `Tudo pronto${when ? ` · sincronizado às ${when}` : ''}.`;
+  const host = (() => {
+    try { return new URL(cfg.url).host; } catch { return cfg.url || ''; }
+  })();
+  const done = (label) => `<span class="sync-step-done">${label}</span>`;
+
   return `<section class="card sync-card" id="sync-card">
     <div class="section-head">
       <div>
         <h3>Sincronização entre aparelhos</h3>
-        <p class="help-text">${ready ? (familyId ? `Diário da família conectado${code ? ` · código <strong>${code}</strong>` : ''}` : 'Conectado ao Supabase. Falta criar ou entrar no diário da família.') : 'Opcional. Sem configurar, o diário continua só neste aparelho.'}</p>
+        <p class="help-text">Um diário, duas contas: a sua e a de quem você convidar.</p>
       </div>
-      <span class="badge ${badge}">${label}</span>
+      <span class="badge ${status.kind === 'ok' ? 'badge-ok' : status.kind === 'error' ? 'badge-warn' : ''}">${status.kind === 'ok' ? 'Sincronizado' : status.kind === 'syncing' ? 'Sincronizando' : status.kind === 'error' ? 'Sem sincronizar' : 'Local'}</span>
     </div>
-    <p class="help-text">Sincronizar não é backup: se um registro for apagado por engano, ele some nos dois aparelhos. A exportação em Dados continua sendo a rede de segurança — baixe o backup de vez em quando.</p>
-    <form id="sync-form" class="form-grid" novalidate>
-      <div class="form-field full">
-        <label for="sync-url">URL do projeto Supabase</label>
-        <input id="sync-url" type="url" placeholder="https://xxxxxxxx.supabase.co" value="${(cfg.url || '').replace(/"/g, '&quot;')}" />
+    <p class="sync-headline ${familyId && status.kind === 'ok' ? 'is-ok' : ''}">${headline}</p>
+
+    <div class="sync-steps">
+      <div class="sync-step ${ready ? 'is-done' : 'is-todo'}">
+        <span class="sync-step-num">1</span>
+        <div class="sync-step-body">
+          <strong>Conexão com o Supabase</strong>
+          ${ready
+            ? `<p class="help-text">${done(`Conectado a ${host}`)} <button type="button" class="btn btn-ghost btn-sm" id="sync-edit">trocar</button></p>`
+            : `<p class="help-text">Cole a URL do projeto e a chave pública (anon). Estão em Project Settings → API.</p>`}
+        </div>
       </div>
-      <div class="form-field full">
-        <label for="sync-key">Chave pública (anon)</label>
-        <input id="sync-key" type="text" placeholder="eyJhbGciOi..." value="${(cfg.anonKey || '').replace(/"/g, '&quot;')}" />
+
+      ${!ready ? `<form id="sync-form" class="form-grid" novalidate>
+        <div class="form-field full">
+          <label for="sync-url">URL do projeto Supabase</label>
+          <input id="sync-url" type="url" placeholder="https://xxxxxxxx.supabase.co" value="${(cfg.url || '').replace(/"/g, '&quot;')}" />
+        </div>
+        <div class="form-field full">
+          <label for="sync-key">Chave pública (anon)</label>
+          <input id="sync-key" type="text" placeholder="eyJhbGciOi..." value="${(cfg.anonKey || '').replace(/"/g, '&quot;')}" />
+        </div>
+        <div class="btn-row" style="margin:.1rem 0 .2rem">
+          <button type="submit" class="btn btn-primary" id="sync-save">Salvar conexão</button>
+        </div>
+      </form>` : ''}
+
+      <div class="sync-step ${inSession ? 'is-done' : 'is-todo'} ${ready ? '' : 'is-locked'}">
+        <span class="sync-step-num">2</span>
+        <div class="sync-step-body">
+          <strong>Sua conta</strong>
+          ${inSession
+            ? `<p class="help-text">${done(`Entrou como ${email || 'sua conta'}`)} <button type="button" class="btn btn-ghost btn-sm" id="sync-signout">sair</button></p>`
+            : `<p class="help-text">Cada pessoa usa a própria conta. A mesma conta em outro aparelho mostra o mesmo diário.</p>`}
+        </div>
       </div>
-      <div class="form-field">
-        <label for="sync-email">Seu e-mail</label>
-        <input id="sync-email" type="email" autocomplete="username" value="${email.replace(/"/g, '&quot;')}" />
+
+      ${ready && !inSession ? `<form id="sync-auth" class="form-grid" novalidate>
+        <div class="form-field">
+          <label for="sync-email">Seu e-mail</label>
+          <input id="sync-email" type="email" autocomplete="username" value="${email.replace(/"/g, '&quot;')}" />
+        </div>
+        <div class="form-field">
+          <label for="sync-pass">Sua senha</label>
+          <input id="sync-pass" type="password" autocomplete="current-password" placeholder="mínimo 6 caracteres" />
+        </div>
+        <div class="btn-row" style="grid-column:1/-1; margin:.1rem 0 .2rem">
+          <button type="button" class="btn btn-primary" id="sync-signin">Entrar</button>
+          <button type="button" class="btn btn-secondary" id="sync-signup">Criar conta</button>
+        </div>
+      </form>` : ''}
+
+      <div class="sync-step ${familyId ? 'is-done' : 'is-todo'} ${inSession ? '' : 'is-locked'}">
+        <span class="sync-step-num">3</span>
+        <div class="sync-step-body">
+          <strong>Diário da família</strong>
+          ${familyId
+            ? `<p class="help-text">${done(code ? `Pronto · código do convite <b>${code}</b>` : 'Pronto')} <button type="button" class="btn btn-ghost btn-sm" id="sync-copy">copiar código</button></p>`
+            : `<p class="help-text">Quem cria recebe um código de 6 letras. A outra pessoa entra com ele no aparelho dela.</p>`}
+        </div>
       </div>
-      <div class="form-field">
-        <label for="sync-pass">Sua senha</label>
-        <input id="sync-pass" type="password" autocomplete="current-password" placeholder="mínimo 6 caracteres" />
-      </div>
-      <div id="sync-msg" class="help-text form-field full" role="status"></div>
-      <div class="form-field full btn-row">
-        <button type="submit" class="btn btn-primary" id="sync-save">Salvar conexão</button>
-        <button type="button" class="btn btn-secondary" id="sync-signin" ${ready ? '' : 'disabled'}>Entrar</button>
-        <button type="button" class="btn btn-secondary" id="sync-signup" ${ready ? '' : 'disabled'}>Criar conta</button>
-        ${inSession ? '<button type="button" class="btn btn-ghost" id="sync-signout">Sair</button>' : ''}
-      </div>
-    </form>
-    <div class="sync-family">
-      <div class="sync-row">
-        <button type="button" class="btn btn-secondary btn-sm" id="sync-create" ${inSession && !familyId ? '' : 'disabled'}>Criar o diário da família</button>
-        <input id="sync-code" type="text" placeholder="código do convite" maxlength="12" ${inSession && !familyId ? '' : 'disabled'} />
-        <button type="button" class="btn btn-secondary btn-sm" id="sync-join" ${inSession && !familyId ? '' : 'disabled'}>Entrar com código</button>
-      </div>
-      <div class="sync-row">
-        <button type="button" class="btn btn-primary btn-sm" id="sync-now" ${inSession && familyId ? '' : 'disabled'}>Sincronizar agora</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="sync-copy" ${code ? '' : 'disabled'}>Copiar código do convite</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="sync-demo">Carregar dados fictícios</button>
-      </div>
-      <p class="help-text" id="sync-status-line">${status.kind === 'ok' && status.at ? `Última sincronização às ${new Date(status.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.` : 'Ainda não sincronizado.'}</p>
+
+      ${inSession && !familyId ? `<div class="sync-row" style="margin:0 0 .4rem .2rem">
+        <button type="button" class="btn btn-primary btn-sm" id="sync-create">Criar o diário da família</button>
+        <input id="sync-code" type="text" placeholder="código do convite" maxlength="12" />
+        <button type="button" class="btn btn-secondary btn-sm" id="sync-join">Entrar com código</button>
+      </div>` : ''}
     </div>
+
+    <div id="sync-msg" class="help-text" role="status"></div>
+    <div class="sync-row" style="margin-top:.5rem">
+      ${familyId ? '<button type="button" class="btn btn-secondary btn-sm" id="sync-now">Sincronizar agora</button>' : ''}
+      <button type="button" class="btn btn-ghost btn-sm" id="sync-demo">Carregar dados fictícios</button>
+    </div>
+    <p class="help-text" id="sync-status-line">${familyId
+      ? (status.kind === 'ok' && when ? `Última sincronização às ${when}.` : 'Ainda não sincronizado neste aparelho.')
+      : 'Complete os três passos para o diário aparecer nos dois aparelhos.'}</p>
+    <p class="help-text">Sincronizar não é backup: se um registro for apagado por engano, ele some nos dois aparelhos. O “Baixar backup JSON” continua sendo a rede de segurança.</p>
   </section>`;
 }
 
 function bindCard(root, ctx) {
   const card = root.querySelector('#sync-card');
   if (!card) return;
-  const msg = card.querySelector('#sync-msg');
-  const say = (text, tone = '') => { msg.textContent = text; msg.className = `help-text form-field full ${tone}`; };
-  const passField = card.querySelector('#sync-pass');
-  passField.addEventListener('input', () => { typedPassword = passField.value; });
-  const readForm = () => ({
-    url: card.querySelector('#sync-url').value.trim(),
-    anonKey: card.querySelector('#sync-key').value.trim(),
-    email: card.querySelector('#sync-email').value.trim(),
-    password: passField.value || typedPassword,
-  });
-  card.querySelector('#sync-form').onsubmit = (e) => {
-    e.preventDefault();
-    const form = readForm();
-    if (!/^https?:\/\//.test(form.url) || form.anonKey.length < 20) { say('Confira a URL e a chave pública do projeto.', 'is-error'); return; }
-    cfg = { ...cfg, url: form.url, anonKey: form.anonKey, lastEmail: form.email };
-    saveCfg();
-    say('Conexão salva neste aparelho.', 'is-ok');
-    ctx.render();
+  const q = (sel) => card.querySelector(sel);
+  const msg = q('#sync-msg');
+  const say = (text, tone = '') => {
+    if (!msg) return;
+    msg.textContent = text;
+    msg.className = `help-text ${tone}`;
   };
-  card.querySelector('#sync-signin').onclick = async () => {
-    const form = readForm();
-    if (!configured()) { say('Salve a conexão primeiro.', 'is-error'); return; }
-    try {
-      await signIn(form.email, form.password);
-      cfg.lastEmail = form.email; saveCfg();
-      setStatus({ kind: 'ok', text: 'Conectado' });
-      ctx.render();
-    } catch (err) {
-      const f = friendly(err);
-      say(f.text, 'is-error');
-    }
+  const rerender = () => { if (typeof ctx.render === 'function') ctx.render(); };
+  const readEmail = () => (q('#sync-email') ? q('#sync-email').value.trim() : (session && session.email) || cfg.lastEmail || '');
+  const readPass = () => {
+    const field = q('#sync-pass');
+    if (field && field.value) typedPassword = field.value;
+    return typedPassword;
   };
-  card.querySelector('#sync-signup').onclick = async () => {
-    const form = readForm();
-    if (!configured()) { say('Salve a conexão primeiro.', 'is-error'); return; }
-    try {
-      const res = await signUp(form.email, form.password);
-      cfg.lastEmail = form.email; saveCfg();
-      if (res && res.access_token) { setStatus({ kind: 'ok' }); ctx.render(); return; }
-      say('Conta criada. Se o projeto pedir confirmação de e-mail, confirme e toque em Entrar.', 'is-ok');
-    } catch (err) {
-      const f = friendly(err);
-      if (f.kind === 'exists' || f.kind === 'email') {
-        try {
-          await signIn(form.email, form.password);
-          cfg.lastEmail = form.email; saveCfg();
-          setStatus({ kind: 'ok' });
-          ctx.render();
-          return;
-        } catch (err2) {
-          const g = friendly(err2);
-          say(`${f.text}${g.kind === 'other' ? '' : ' ' + g.text}`, 'is-error');
-          return;
-        }
+
+  const connForm = q('#sync-form');
+  if (connForm) {
+    connForm.onsubmit = (e) => {
+      e.preventDefault();
+      const url = q('#sync-url').value.trim();
+      const key = q('#sync-key').value.trim();
+      if (!/^https?:\/\//.test(url) || key.length < 20) { say('Confira a URL e a chave pública do projeto.', 'is-error'); return; }
+      cfg = { ...cfg, url: url.replace(/\/+$/, ''), anonKey: key };
+      saveCfg();
+      rerender();
+    };
+  }
+
+  const passField = q('#sync-pass');
+  if (passField) passField.addEventListener('input', () => { typedPassword = passField.value; });
+
+  const authForm = q('#sync-auth');
+  if (authForm) {
+    authForm.onsubmit = (e) => { e.preventDefault(); q('#sync-signin')?.click(); };
+  }
+
+  const signinBtn = q('#sync-signin');
+  if (signinBtn) {
+    signinBtn.onclick = async () => {
+      const email = readEmail();
+      const password = readPass();
+      if (!email || !password) { say('Preencha e-mail e senha.', 'is-error'); return; }
+      try {
+        await signIn(email, password);
+        cfg.lastEmail = email;
+        saveCfg();
+        setStatus({ kind: 'ok', text: 'Conectado' });
+        rerender();
+      } catch (err) {
+        say(friendly(err).text, 'is-error');
       }
-      say(f.text, 'is-error');
-    }
-  };
-  const out = card.querySelector('#sync-signout');
-  if (out) out.onclick = () => { signOut(); ctx.render(); };
-  card.querySelector('#sync-create').onclick = async () => {
-    try {
-      const row = await createFamily();
-      say(row && row.invite_code ? `Diário criado. Código do convite: ${row.invite_code}` : 'Diário criado.', 'is-ok');
-      await syncNow('criação');
-      ctx.render();
-    } catch (err) { say(`Não criou: ${err.message}`, 'is-error'); }
-  };
-  card.querySelector('#sync-join').onclick = async () => {
-    const code = card.querySelector('#sync-code').value;
-    try {
-      await joinFamily(code);
-      say('Entrou no diário da família.', 'is-ok');
-      await syncNow('entrada');
-      ctx.render();
-    } catch (err) { say(`Código não aceito: ${err.message}`, 'is-error'); }
-  };
-  card.querySelector('#sync-now').onclick = async () => { await syncNow('manual'); ctx.render(); };
-  card.querySelector('#sync-copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(cfg.code || ''); say('Código copiado.', 'is-ok'); } catch { say(`Código: ${cfg.code}`, 'is-ok'); }
-  };
-  card.querySelector('#sync-demo').onclick = () => {
-    if (!window.confirm('Carregar dados fictícios por cima do diário deste aparelho? Use só no começo, antes dos dados reais.')) return;
-    const today = todayLocalISO();
-    ctx.updateState((s) => {
-      s.babyName = 'Diana (teste)';
-      s.gestationRef = { date: today, weeks: 26, days: 3 };
-      s.birth = null;
-      s.phase = 'gestacao';
-      s.memories = [
-        { id: 'demo-m1', date: today, title: 'Primeiro ultrassom', text: 'Dados fictícios de teste.', photo: '', photoAlt: '' },
-        { id: 'demo-m2', date: today, title: 'Escolhemos o berço', text: '', photo: '', photoAlt: '' },
-      ];
-      s.glucoseReadings = [{ id: 'demo-g1', date: today, time: '07:10', value: 92, context: 'Jejum', notes: '' }];
-      s.movements = [{ id: 'demo-mv1', date: today, time: '14:00' }];
-    });
-    say('Dados fictícios carregados.', 'is-ok');
-  };
+    };
+  }
+
+  const signupBtn = q('#sync-signup');
+  if (signupBtn) {
+    signupBtn.onclick = async () => {
+      const email = readEmail();
+      const password = readPass();
+      if (!email || password.length < 6) { say('Use um e-mail e uma senha de pelo menos 6 caracteres.', 'is-error'); return; }
+      try {
+        const res = await signUp(email, password);
+        cfg.lastEmail = email;
+        saveCfg();
+        if (res && res.access_token) { setStatus({ kind: 'ok' }); rerender(); return; }
+        say('Conta criada. Se o projeto pedir confirmação de e-mail, confirme e toque em Entrar.', 'is-ok');
+      } catch (err) {
+        const f = friendly(err);
+        if (f.kind === 'exists' || f.kind === 'email') {
+          try {
+            await signIn(email, password);
+            cfg.lastEmail = email;
+            saveCfg();
+            setStatus({ kind: 'ok' });
+            rerender();
+            return;
+          } catch (err2) {
+            const g = friendly(err2);
+            say(`${f.text}${g.kind === 'other' ? '' : ' ' + g.text}`, 'is-error');
+            return;
+          }
+        }
+        say(f.text, 'is-error');
+      }
+    };
+  }
+
+  const out = q('#sync-signout');
+  if (out) out.onclick = () => { signOut(); rerender(); };
+
+  const edit = q('#sync-edit');
+  if (edit) {
+    edit.onclick = () => {
+      cfg = { ...cfg, url: '', anonKey: '' };
+      saveCfg();
+      rerender();
+    };
+  }
+
+  const createBtn = q('#sync-create');
+  if (createBtn) {
+    createBtn.onclick = async () => {
+      try {
+        const row = await createFamily();
+        say(row && row.invite_code ? `Diário criado. Código do convite: ${row.invite_code}` : 'Diário criado.', 'is-ok');
+        await syncNow('criação');
+        rerender();
+      } catch (err) {
+        say(`Não criou: ${err.message}`, 'is-error');
+      }
+    };
+  }
+
+  const joinBtn = q('#sync-join');
+  if (joinBtn) {
+    joinBtn.onclick = async () => {
+      const code = q('#sync-code') ? q('#sync-code').value : '';
+      try {
+        await joinFamily(code);
+        say('Entrou no diário da família.', 'is-ok');
+        await syncNow('entrada');
+        rerender();
+      } catch (err) {
+        say(err.code === 'no_family' ? 'Código não encontrado. Confira as 6 letras com quem criou o diário.' : `Não entrou: ${err.message}`, 'is-error');
+      }
+    };
+  }
+
+  const now = q('#sync-now');
+  if (now) now.onclick = async () => { await syncNow('manual'); rerender(); };
+
+  const copy = q('#sync-copy');
+  if (copy) {
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(cfg.code || ''); say('Código copiado.', 'is-ok'); } catch { say(`Código: ${cfg.code}`, 'is-ok'); }
+    };
+  }
+
+  const demo = q('#sync-demo');
+  if (demo) {
+    demo.onclick = () => {
+      if (!window.confirm('Carregar dados fictícios por cima do diário deste aparelho? Use só no começo, antes dos dados reais.')) return;
+      const today = todayLocalISO();
+      ctx.updateState((s) => {
+        s.babyName = 'Diana (teste)';
+        s.gestationRef = { date: today, weeks: 26, days: 3 };
+        s.birth = null;
+        s.phase = 'gestacao';
+        s.memories = [
+          { id: 'demo-m1', date: today, title: 'Primeiro ultrassom', text: 'Dados fictícios de teste.', photo: '', photoAlt: '' },
+          { id: 'demo-m2', date: today, title: 'Escolhemos o berço', text: '', photo: '', photoAlt: '' },
+        ];
+        s.glucoseReadings = [{ id: 'demo-g1', date: today, time: '07:10', value: 92, context: 'Jejum', notes: '' }];
+        s.movements = [{ id: 'demo-mv1', date: today, time: '14:00' }];
+      });
+      say('Dados fictícios carregados.', 'is-ok');
+    };
+  }
 }
 
 /* ---------- ciclo de vida ---------- */
@@ -5375,10 +5524,12 @@ function init(nextApi) {
   if (!configured()) setStatus({ kind: 'local' });
   else if (!signedIn()) setStatus({ kind: 'local', text: 'Conectado, sem sessão' });
   else if (familyId) syncNow('abertura');
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && familyId && signedIn()) syncNow('volta');
-  });
-  setInterval(() => { if (familyId && signedIn() && !document.hidden) syncNow('intervalo'); }, 60000);
+  const tick = (reason) => { if (familyId && signedIn() && !document.hidden) syncNow(reason); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick('volta'); });
+  window.addEventListener('focus', () => tick('foco'));
+  window.addEventListener('online', () => tick('online'));
+  /* 15 s: rapido o bastante para o outro aparelho ver sozinho, leve para o plano free. */
+  setInterval(() => tick('intervalo'), 15000);
 }
 
 function configure(url, anonKey) {
@@ -8976,6 +9127,8 @@ function renderSettingsView(root, ctx) {
     </div>
 
     <div class="card-grid two">
+      ${sync.cardHtml()}
+
       <section class="card">
         <h3>Fase do diário</h3>
         <p class="help-text">Um app, duas fases. Quando o bebê nasce, o Hoje passa a cuidar da mamada, do sono e das fraldas, e a gestação inteira fica guardada no Arquivo. Nada é apagado.</p>
@@ -9023,8 +9176,6 @@ function renderSettingsView(root, ctx) {
           ${counts.map(([k, v]) => `<tr><td>${k}</td><td class="num"><strong>${v}</strong></td></tr>`).join('')}
         </tbody></table></div>
       </section>
-
-      ${sync.cardHtml()}
 
       <section class="card">
         <h3>Reajustar o diário</h3>
