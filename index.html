@@ -4,8 +4,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-/0F3PKZadr8OpQEBrJ1SEt0lRZr0qHOmtWFdHPqKRPM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-o+rmaDZ/qMfRETuOBZ2q1ZYxBUN+uwvnWa5R6Si+MNg='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Diário" />
   <script>try{var s=JSON.parse(localStorage.getItem('diario-do-condado-v1')||'null');var t=s&&s.theme;var h=document.documentElement;if(t==='claro'||t==='escuro'){h.setAttribute('data-theme',t);h.setAttribute('data-theme-resolved',t);}else{var d=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);h.setAttribute('data-theme-resolved',d?'escuro':'claro');}}catch(e){}</script>
   <title>Diário do Condado</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+CiAgCiAgPHJlY3QgeD0iMTEiIHk9IjEwIiB3aWR0aD0iMiIgaGVpZ2h0PSI1IiBmaWxsPSIjMzQ0NzMyIiAvPgogIDxyZWN0IHg9IjYiIHk9IjciIHdpZHRoPSI1IiBoZWlnaHQ9IjMiIGZpbGw9IiM2RUE4NUMiIC8+CiAgPHJlY3QgeD0iNyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzlCRDE4MyIgLz4KICA8cmVjdCB4PSIxMyIgeT0iNiIgd2lkdGg9IjUiIGhlaWdodD0iMyIgZmlsbD0iIzZFQTg1QyIgLz4KICA8cmVjdCB4PSIxNCIgeT0iNSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzlCRDE4MyIgLz4KICA8cmVjdCB4PSI3IiB5PSIxNCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjIiIGZpbGw9IiM5MTQ5MzkiIC8+CiAgPHJlY3QgeD0iOCIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjQiIGZpbGw9IiNCNDYyNEUiIC8+CiAgPHJlY3QgeD0iOCIgeT0iMjAiIHdpZHRoPSI4IiBoZWlnaHQ9IjEiIGZpbGw9IiMyOTJCMjQiIC8+Cjwvc3ZnPg==" type="image/svg+xml">
@@ -141,6 +147,20 @@ hr { border: none; border-top: 1px solid var(--line); margin: 1rem 0; }
   border-radius: var(--r-pill); background: var(--clay-tint); color: var(--clay);
 }
 .nav-btn.active .nav-badge { background: rgba(255,255,255,.2); color: #fff; }
+
+.backup-nudge {
+  border: 1px solid var(--line-strong);
+  background: #FFF7E6;
+  border-radius: 14px;
+  padding: .7rem .8rem;
+  margin: 0 0 .85rem;
+  display: grid;
+  gap: .55rem;
+}
+.backup-nudge p { margin: 0; font-size: .84rem; line-height: 1.45; }
+html[data-theme="escuro"] .backup-nudge,
+html[data-theme-resolved="escuro"] .backup-nudge { background: #2b241d; border-color: #4a3b2c; }
+.app-version { display: block; margin-top: .2rem; font-size: .68rem; letter-spacing: .05em; color: var(--ink-faint); }
 
 .sidebar-footer {
   margin-top: auto; display: flex; gap: .5rem; align-items: flex-start;
@@ -2011,6 +2031,7 @@ html[data-theme="escuro"] .qe-learn, html[data-theme-resolved="escuro"] .qe-lear
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
+        <span class="app-version">v10.9</span>
       </div>
     </aside>
 
@@ -9344,6 +9365,15 @@ function renderSettingsView(root, ctx) {
       </section>
 
       <section class="card">
+        <h3>Sobre este app</h3>
+        <p class="help-text">Versão v10.9. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
+          ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
+          : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
+        <p class="help-text">${window.__diarioApp ? window.__diarioApp.swStatusText() : ''}</p>
+      </section>
+
+      <section class="card">
         <h3>Baixar backup</h3>
         <p class="help-text">Um arquivo JSON com todo o diário. Ele pode conter dados privados sobre a gestação, a rotina e as compras: guarde em local privado.</p>
         <button type="button" class="btn btn-primary" id="btn-export">${icon('download')} Baixar backup JSON</button>
@@ -9407,6 +9437,7 @@ function renderSettingsView(root, ctx) {
     a.download = 'diario-do-condado-backup.json';
     a.click();
     URL.revokeObjectURL(url);
+    markBackupDone();
     toast('Backup baixado');
   };
 
@@ -12794,6 +12825,86 @@ function closeMoreSheet() {
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
+/* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
+const APP_VERSION = '10.9';
+const BACKUP_KEY = 'diario-ultimo-backup';
+const BACKUP_EVERY_DAYS = 14;
+const BACKUP_SNOOZE_DAYS = 7;
+
+function backupPrefs() {
+  try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null') || {}; } catch { return {}; }
+}
+function saveBackupPrefs(patch) {
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ ...backupPrefs(), ...patch })); } catch { /* segue sem guardar */ }
+}
+function markBackupDone() { saveBackupPrefs({ last: new Date().toISOString(), snoozeUntil: null }); }
+function daysSinceBackup() {
+  const { last } = backupPrefs();
+  if (!last) return null;
+  const t = new Date(last).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+}
+function countRecords(state) {
+  return (state.glucoseReadings || []).length + (state.movements || []).length + (state.memories || []).length
+    + (state.growth || []).length + (state.vaccines || []).length + Object.keys(state.careDays || {}).length;
+}
+function backupNudgeReason(state) {
+  const prefs = backupPrefs();
+  if (prefs.snoozeUntil && new Date(prefs.snoozeUntil).getTime() > Date.now()) return null;
+  if (countRecords(state) < 3) return null;
+  const days = daysSinceBackup();
+  if (days === null) return 'Você ainda não baixou nenhum backup deste diário. Sincronizar não é backup: se um registro for apagado por engano, ele some nos dois aparelhos.';
+  if (days >= BACKUP_EVERY_DAYS) return `Faz ${days} dias que você não baixa um backup. Sincronizar não é backup: o arquivo JSON é a rede de segurança.`;
+  return null;
+}
+function exportBackupFile() {
+  const blob = new Blob([JSON.stringify({ ...appState, schemaVersion: __m['js/state.js'].SCHEMA_VERSION }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'diario-do-condado-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  markBackupDone();
+  __m['js/components.js'].toast('Backup baixado');
+}
+function renderBackupNudge(rootEl) {
+  if (currentRoute !== 'today') return;
+  const reason = backupNudgeReason(appState);
+  if (!reason) return;
+  const box = document.createElement('div');
+  box.className = 'backup-nudge';
+  box.setAttribute('role', 'note');
+  box.innerHTML = `<p>${__m['js/components.js'].escapeHtml(reason)}</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary btn-sm" data-nudge-export>${icon('download')} Baixar backup</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-nudge-later>Agora não</button>
+    </div>`;
+  box.querySelector('[data-nudge-export]').addEventListener('click', () => { exportBackupFile(); render(); });
+  box.querySelector('[data-nudge-later]').addEventListener('click', () => {
+    saveBackupPrefs({ snoozeUntil: new Date(Date.now() + BACKUP_SNOOZE_DAYS * 86400000).toISOString() });
+    render();
+  });
+  rootEl.prepend(box);
+}
+function isInstalledApp() {
+  return Boolean((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
+}
+function swStatusText() {
+  if (!('serviceWorker' in navigator)) return 'Este navegador não guarda o app para usar sem internet.';
+  if (navigator.serviceWorker.controller) return 'Guardado neste aparelho: o app abre mesmo sem internet.';
+  return 'Preparando o modo offline. Abra o app mais uma vez com internet para guardar.';
+}
+window.__diarioApp = { version: APP_VERSION, isInstalledApp, swStatusText, exportBackupFile, markBackupDone, backupPrefs };
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then((reg) => { reg.update().catch(() => {}); })
+      .catch(() => { /* sem service worker o app continua funcionando */ });
+  });
+}
+
 function syncNav() {
   document.querySelectorAll('#main-nav [data-route], #bottom-nav [data-route], #more-sheet [data-route]').forEach((btn) => {
     const active = btn.dataset.route === currentRoute;
@@ -12871,6 +12982,7 @@ function render() {
     default:
       renderTodayView(rootEl, ctx);
   }
+  renderBackupNudge(rootEl);
 }
 
 buildNav();
