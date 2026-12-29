@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-pVGVt+qe+tawwsJP2ni2jDY09O2YajfzjAjDLCnXQLc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-tvg7ziFHfiHXAcrLr1WXSq1OJw1zBGE3xWJ74L5i150='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <script>try{var s=JSON.parse(localStorage.getItem('diario-do-condado-v1')||'null');var t=s&&s.theme;var h=document.documentElement;if(t==='claro'||t==='escuro'){h.setAttribute('data-theme',t);h.setAttribute('data-theme-resolved',t);}else{var d=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);h.setAttribute('data-theme-resolved',d?'escuro':'claro');}}catch(e){}</script>
   <title>Diário do Condado</title>
@@ -10779,6 +10779,8 @@ function suggestChips(state, now = new Date()) {
 
 function detectGlucoseContext(t) {
   if (/jejum|em jejum|antes de comer nada|acordando/.test(t)) return 'Jejum';
+  /* Convenção do Iago: fora o jejum, é sempre 1h depois de comer. */
+  if (/cafe da manha|almoco|almocar|jantar|janta|lanche|ceia|refeicao/.test(t) && !/antes (da|de) (refeicao|comer)/.test(t)) return '1h após a refeição';
   if (/(2\s*h|duas horas)\s*(depois|apos)?/.test(t) && /depois|apos|refeicao/.test(t)) return '2h após a refeição';
   if (/(1\s*h|uma hora)\s*(depois|apos)?/.test(t) && /depois|apos|refeicao/.test(t)) return '1h após a refeição';
   if (/antes (da|de) (refeicao|comer|almoco|almocar|jantar|janta|cafe)/.test(t)) return 'Antes da refeição';
@@ -11508,7 +11510,9 @@ function qeHelp() {
   ui.fallback = null;
   bot(`Eu entendo estas ${QE_CATALOG.length} coisas. Escreva do seu jeito, ou siga um exemplo:<br>
     <ul class="qe-help-list">${QE_CATALOG.map(([k, ex]) => `<li><b>${k}</b><span>${ex}</span></li>`).join('')}</ul>
-    <span class="help-text">Também abro a oferta de um item do enxoval se você colar o link de uma loja. Se eu não entender, ofereço salvar como anotação — nada é salvo sem você confirmar.</span>`);
+    <span class="help-text">Também abro a oferta de um item do enxoval se você colar o link de uma loja. Se eu não entender, ofereço salvar como anotação — nada é salvo sem você confirmar.</span>
+    <p class="qe-help-sub"><b>Lista de uma vez</b><span>Cole várias linhas, uma por registro:<br>13/12 glicose 95 jejum<br>13/12 bebi 500 ml às 10:00</span></p>
+    <p class="qe-help-sub"><b>Tabela de glicose</b><span>Data | Hora | Glicose | Momento, com ou sem cabeçalho:<br>13/12 | 08:11 | 95 mg/dL | jejum<br>13/12 | 10:24 | 101 mg/dL | café da manhã<br>Fora o jejum eu leio como 1h após a refeição, e mostro isso na revisão.</span></p>`);
   renderPanel();
 }
 
@@ -11770,7 +11774,7 @@ function understoodLine(values) {
   if (values.time) bits.push(values.time);
   if (values.value !== undefined) bits.push(`${values.value} mg/dL`);
   if (values.ml !== undefined) bits.push(litersLabel(values.ml));
-  if (values.context) bits.push(values.context);
+  if (values.context) bits.push(values.mapped && values.momentLabel ? `${values.context} (${values.momentLabel})` : values.context);
   if (values.weightG !== undefined && values.weightG !== null) bits.push(`${values.weightG} g`);
   if (values.heightCm) bits.push(`${values.heightCm} cm`);
   if (values.name) bits.push(values.name);
@@ -11779,6 +11783,27 @@ function understoodLine(values) {
   if (values.qty !== undefined && values.qty !== null) bits.push(`${values.qty} un`);
   if (values.text) bits.push(values.text);
   return bits.join(' · ');
+}
+
+function analyzeTableRow(raw) {
+  const t = parseTableRow(raw);
+  const row = { id: `r${++batchSeq}`, text: raw, rest: raw, key: 'glicose', values: {}, missing: [], status: 'incomplete', editing: false, table: true };
+  if (!t) return { ...row, status: 'unknown', key: null };
+  if (t.badDate) {
+    row.badDate = t.badDate;
+    row.missing = ['date'];
+    return row;
+  }
+  if (t.date) { row.values.date = t.date; row.date = t.date; row.hasYear = t.hasYear; }
+  if (t.time) { row.values.time = t.time; row.time = t.time; }
+  if (t.value !== undefined) row.values.value = t.value;
+  if (t.context) { row.values.context = t.context; row.values.momentLabel = t.momentLabel; row.values.mapped = t.mapped; }
+  else if (t.momentRaw) { row.values.momentRaw = t.momentRaw; }
+  if (!row.values.date) row.missing.push('date');
+  if (row.values.value === undefined) row.missing.push('value');
+  if (!row.values.context) row.missing.push('context');
+  row.status = row.missing.length ? 'incomplete' : 'ready';
+  return row;
 }
 
 function batchHint(row) {
@@ -11790,6 +11815,13 @@ function batchHint(row) {
     return 'Falta a data desta linha. Escreva assim: <b>10/12 ' + esc((row.text || '').toLowerCase()) + '</b> ou <b>ontem …</b>.';
   }
   if (row.status === 'incomplete') {
+    if (row.table) {
+      const falta = [];
+      if (row.missing.includes('date')) falta.push(row.badDate ? `uma data que eu entenda (li "${esc(row.badDate)}", use 13/12)` : 'a data (dia/mês)');
+      if (row.missing.includes('value')) falta.push('o valor em mg/dL');
+      if (row.missing.includes('context')) falta.push(row.values.momentRaw ? `um momento conhecido (não reconheci "${esc(row.values.momentRaw)}"; use jejum, café da manhã, almoço, lanche, jantar ou ceia)` : 'o momento (jejum, café da manhã, almoço, lanche, jantar ou ceia)');
+      return `Falta ${falta.join(', ')} nesta linha.<br><span class="qe-row-eg">Formato: 13/12 | 08:11 | 95 mg/dL | jejum</span>`;
+    }
     const asks = row.missing.map((k) => {
       const def = INTENTS[row.key].defs[k];
       if (!def) return '';
@@ -11802,8 +11834,70 @@ function batchHint(row) {
   return '';
 }
 
+/* ---------- v10.7: tabela colada com " | " ---------- */
+/* Formato do Iago: DD/MM | HH:MM | valor mg/dL | momento */
+const MEAL_CONTEXT = [
+  [/^jejum$/, 'Jejum', false],
+  [/^antes( da| de)?( refeicao| comer)?$/, 'Antes da refeição', false],
+  [/^(1 ?h|uma hora)( (apos|depois)( a| da)?( refeicao| comer)?)?$/, '1h após a refeição', false],
+  [/^(2 ?h|duas horas)( (apos|depois)( a| da)?( refeicao| comer)?)?$/, '2h após a refeição', false],
+  [/^aleatoria$/, 'Aleatória', false],
+  [/^(cafe|cafe da manha|manha|almoco|jantar|janta|lanche|ceia|refeicao)$/, '1h após a refeição', true],
+];
+
+function mealContext(word) {
+  const key = norm(word).replace(/\s+/g, ' ').trim();
+  if (!key) return null;
+  for (const [re, value, meal] of MEAL_CONTEXT) if (re.test(key)) return { value, meal };
+  return null;
+}
+
+function isTableHeader(line) {
+  if (!line.includes('|')) return false;
+  if (/\d{1,2}\s*[\/.\-]\s*\d{1,2}/.test(line)) return false;
+  const t = norm(line);
+  return /(data|dia)/.test(t) && (/(hora|horario)/.test(t) || /(glicose|glicemia|valor|mg)/.test(t));
+}
+
+function parseTableRow(line) {
+  const parts = line.split('|').map((p) => p.trim()).filter((p) => p.length > 0);
+  if (parts.length < 2) return null;
+  const row = { parts };
+  const datePart = parts[0];
+  const lead = takeLeadingDate(datePart);
+  if (lead && lead.date) {
+    row.date = lead.date;
+    row.hasYear = lead.hasYear;
+    row.dateText = datePart;
+  } else if (datePart) {
+    row.badDate = datePart;
+  }
+  let idx = 1;
+  if (parts[1] && /\d{1,2}\s*[:h]\s*\d{2}/.test(parts[1])) {
+    row.time = parseTime(parts[1]) || '';
+    idx = 2;
+  }
+  const rest = parts.slice(idx);
+  for (const part of rest) {
+    const v = part.match(/(\d{2,3})\s*(?:mg\s*\/?\s*dl|mgdl)?/i);
+    if (v) {
+      const n = Number(v[1]);
+      if (n >= 20 && n <= 900) { row.value = n; row.valuePart = part; break; }
+    }
+  }
+  const momentParts = rest.filter((p) => p !== row.valuePart);
+  const momentText = momentParts.join(' ').trim();
+  if (momentText) {
+    const meal = mealContext(momentText);
+    if (meal) { row.context = meal.value; row.momentLabel = momentText; row.mapped = meal.meal; }
+    else { row.momentRaw = momentText; }
+  }
+  return row;
+}
+
 function analyzeLine(text) {
   const raw = String(text || '').trim();
+  if (raw.includes('|')) return analyzeTableRow(raw);
   const lead = takeLeadingDate(raw);
   const rest = lead && lead.rest !== undefined ? lead.rest : raw;
   const hit = detectIntent(rest);
@@ -11815,6 +11909,10 @@ function analyzeLine(text) {
   const intent = INTENTS[hit.key];
   row.key = hit.key;
   const values = { ...hit.values };
+  if (hit.key === 'glicose' && values.context === '1h após a refeição') {
+    const mealWord = (rest.toLowerCase().match(/café da manhã|cafe da manha|almoço|almoco|jantar|janta|lanche|ceia|refeição|refeicao/) || [])[0];
+    if (mealWord) { values.momentLabel = mealWord; values.mapped = true; }
+  }
   const timeSource = rest.replace(/\b\d{1,2}\s*h(?:oras?)?\s*(?:ap[oó]s|depois|antes)\b/gi, ' ');
   values.time = parseTime(timeSource) || '';
   if (lead && lead.date) values.date = lead.date;
@@ -11828,14 +11926,16 @@ function analyzeLine(text) {
 }
 
 function startBatch(lines) {
-  const clean = lines.map((l) => l.trim()).filter(Boolean);
+  const all = lines.map((l) => l.trim()).filter(Boolean);
+  const headers = all.filter(isTableHeader).length;
+  const clean = all.filter((l) => !isTableHeader(l));
   const rows = clean.map(analyzeLine);
   if (ui.pending) ui.pending = null;
   const batch = { id: `b${++batchSeq}`, rows, done: false };
   ui.batch = batch;
   push({ type: 'batch', batch });
   const ready = rows.filter((r) => r.status === 'ready').length;
-  bot(`${clean.length} ${clean.length === 1 ? 'linha' : 'linhas'}: ${ready} ${ready === 1 ? 'pronta' : 'prontas'} para salvar${ready < clean.length ? `, ${clean.length - ready} para conferir` : ''}. Nada foi salvo ainda — confira cada uma.`);
+  bot(`${clean.length} ${clean.length === 1 ? 'linha' : 'linhas'}${headers ? ` (e ${headers} de cabeçalho, ignorada${headers > 1 ? 's' : ''})` : ''}: ${ready} ${ready === 1 ? 'pronta' : 'prontas'} para salvar${ready < clean.length ? `, ${clean.length - ready} para conferir` : ''}. Nada foi salvo ainda — confira cada uma.`);
   renderPanel();
 }
 
@@ -11895,7 +11995,12 @@ function batchRow(id) {
 
 function batchCommitRow(row) {
   const intent = INTENTS[row.key];
-  const res = intent.commit(ctx, { ...row.values });
+  const values = { ...row.values };
+  /* Campos que só existem na revisão não entram no registro. */
+  delete values.momentLabel;
+  delete values.mapped;
+  delete values.momentRaw;
+  const res = intent.commit(ctx, values);
   if (res === false || (res && res.ok === false)) return false;
   row.status = 'saved';
   return true;
