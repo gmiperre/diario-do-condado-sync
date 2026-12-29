@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-mv+yUy3ukKT3+0p6mc29oVHJnYaQtmEXfynrX3TcnKg='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-UroJTuuCBA5xZTS05waaX2dHtrBP2qoeLW5XJA9sNHc='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -2032,7 +2032,7 @@ html[data-theme="escuro"] .qe-learn, html[data-theme-resolved="escuro"] .qe-lear
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v11.1</span>
+        <span class="app-version">v11.2</span>
       </div>
     </aside>
 
@@ -2468,7 +2468,28 @@ function symptomCounts(state, days = 7, endISO = todayLocalISO()) {
 
 /* ---------------- glicose ---------------- */
 
-const GLUCOSE_CONTEXTS = ['Jejum', 'Antes da refeição', '1h após a refeição', '2h após a refeição', 'Aleatória'];
+/* Momentos por refeição. Os antigos ("Antes da refeição", "1h/2h após a refeição") ficam no fim
+   para continuarem legíveis e escolhíveis nos registros que já existem. */
+const GLUCOSE_MEALS = [
+  { label: 'café da manhã', prep: 'do', re: /caf[eé] da manh[aã]|cafe da manha|caf[eé]/ },
+  { label: 'almoço', prep: 'do', re: /almo[cç]o|almocar/ },
+  { label: 'lanche', prep: 'do', re: /lanche/ },
+  { label: 'janta', prep: 'da', re: /jantar|janta/ },
+  { label: 'ceia', prep: 'da', re: /ceia/ },
+];
+function glucoseMealOf(text) {
+  const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return GLUCOSE_MEALS.find((m) => m.re.test(t)) || null;
+}
+function glucoseMoment(meal, relation) {
+  if (!meal) return relation === 'antes' ? 'Antes da refeição' : '1h após a refeição';
+  return `1h ${relation === 'antes' ? 'antes' : 'depois'} ${meal.prep} ${meal.label}`;
+}
+const GLUCOSE_CONTEXTS = [
+  'Jejum',
+  ...GLUCOSE_MEALS.flatMap((m) => [glucoseMoment(m, 'antes'), glucoseMoment(m, 'depois')]),
+  'Antes da refeição', '1h após a refeição', '2h após a refeição', 'Aleatória',
+];
 
 function glucoseSeries(readings, limit = 30) {
   const sorted = [...readings]
@@ -2641,7 +2662,7 @@ function movementStats(movements, todayISO = todayLocalISO(), days = 7) {
   };
 }
 
-return { DIAPER_SIZES, GLUCOSE_CONTEXTS, ROUTINE_KINDS, addDaysISO, calculateGestationalAge, calculateSleepDurationMinutes, canSelectOfferForBudget, candidateCompareCents, candidateSummary, careDay, careRange, computeBudget, contractionEnd, contractionStart, contractionStats, diaperStockSummary, diffCalendarDays, enxovalProgress, formatBRL, formatClock, formatDateBR, formatDateShort, formatDuration, formatRelativeDay, formatSince, formatWeekday, getItemEstimate, getItemQuantities, getOfferMetrics, glucoseSeries, glucoseStats, isDiaperItem, isValidHttpUrl, isoFromDate, lastBathDaysAgo, litersLabel, logsForDay, movementStats, movementsForDay, nowTimeHM, parseBRLToCents, parseLocalDate, plural, routineDaySummary, routineLabel, routineRangeSeries, sleepMinutesOf, symptomCounts, timeToMinutes, todayLocalISO, vaccineSummary, waterTotalMl };
+return { DIAPER_SIZES, GLUCOSE_CONTEXTS, GLUCOSE_MEALS, glucoseMealOf, glucoseMoment, ROUTINE_KINDS, addDaysISO, calculateGestationalAge, calculateSleepDurationMinutes, canSelectOfferForBudget, candidateCompareCents, candidateSummary, careDay, careRange, computeBudget, contractionEnd, contractionStart, contractionStats, diaperStockSummary, diffCalendarDays, enxovalProgress, formatBRL, formatClock, formatDateBR, formatDateShort, formatDuration, formatRelativeDay, formatSince, formatWeekday, getItemEstimate, getItemQuantities, getOfferMetrics, glucoseSeries, glucoseStats, isDiaperItem, isValidHttpUrl, isoFromDate, lastBathDaysAgo, litersLabel, logsForDay, movementStats, movementsForDay, nowTimeHM, parseBRLToCents, parseLocalDate, plural, routineDaySummary, routineLabel, routineRangeSeries, sleepMinutesOf, symptomCounts, timeToMinutes, todayLocalISO, vaccineSummary, waterTotalMl };
 })();
 __m['js/state.js'] = (function () {
 const { parseLocalDate, todayLocalISO } = __m['js/calculations.js'];
@@ -4785,14 +4806,17 @@ function row(label, value, sub = '') {
 }
 
 let glFilter = 'todos';
-const GL_FILTERS = [
-  { value: 'todos', label: 'Todos' },
-  { value: 'Jejum', label: 'Jejum' },
-  { value: 'Antes da refeição', label: 'Antes' },
-  { value: '1h após a refeição', label: '1h' },
-  { value: '2h após a refeição', label: '2h' },
-  { value: 'Aleatória', label: 'Aleatória' },
-];
+function glFilterList(readings) {
+  const known0 = __m['js/calculations.js'].GLUCOSE_CONTEXTS;
+  const present = new Set((readings || []).map((r) => r.context || '').filter(Boolean));
+  const known = known0.filter((c) => present.has(c));
+  const extra = [...present].filter((c) => !known0.includes(c)).sort();
+  const short = (c) => (c === '1h após a refeição' ? '1h após'
+    : c === 'Antes da refeição' ? 'antes'
+    : c === '2h após a refeição' ? '2h'
+    : c.replace(/^1h /, '').replace('café da manhã', 'café'));
+  return [{ value: 'todos', label: 'Todos' }, ...[...known, ...extra].map((c) => ({ value: c, label: short(c) }))];
+}
 
 function renderArquivoView(root, ctx) {
   const { state, navigate } = ctx;
@@ -4903,7 +4927,7 @@ function renderArquivoView(root, ctx) {
             ? `${plural(glSeries.length, 'medição', 'medições')} · média ${glAvg} mg/dL · faixa ${glMin}–${glMax} mg/dL`
             : `${plural(glSeries.length, 'medição', 'medições')} em ${esc(glFilter.toLowerCase())} · média ${glAvg} mg/dL · faixa ${glMin}–${glMax} mg/dL`}</p></div></div>
           <div class="seg" role="group" aria-label="Filtrar o gráfico de glicose" style="flex-wrap:wrap;gap:.25rem;margin-bottom:.7rem">
-            ${GL_FILTERS.map((f) => `<button type="button" class="seg-btn" data-gl-filter="${esc(f.value)}" aria-pressed="${glFilter === f.value}">${f.label}</button>`).join('')}
+            ${glFilterList(state.glucoseReadings).map((f) => `<button type="button" class="seg-btn" data-gl-filter="${esc(f.value)}" aria-pressed="${glFilter === f.value}">${f.label}</button>`).join('')}
           </div>
           ${glSeries.length
             ? lineChart(glSeries.map((r) => ({ label: formatDateShort(r.date), value: r.value, title: `${formatDateBR(r.date)} ${r.time || ''} · ${r.value} mg/dL (${r.context})` })), { ariaLabel: 'Medições de glicose da gestação' })
@@ -6545,14 +6569,17 @@ const { addGlucose } = __m['js/actions.js'];
 
 
 let gluFilter = 'todos';
-const GLU_FILTERS = [
-  { value: 'todos', label: 'Todos' },
-  { value: 'Jejum', label: 'Jejum' },
-  { value: 'Antes da refeição', label: 'Antes' },
-  { value: '1h após a refeição', label: '1h' },
-  { value: '2h após a refeição', label: '2h' },
-  { value: 'Aleatória', label: 'Aleatória' },
-];
+/* Filtros saem dos momentos que existem nos registros, na ordem canônica. */
+function gluFilterList(readings) {
+  const present = new Set((readings || []).map((r) => r.context || '').filter(Boolean));
+  const known = GLUCOSE_CONTEXTS.filter((c) => present.has(c));
+  const extra = [...present].filter((c) => !GLUCOSE_CONTEXTS.includes(c)).sort();
+  const short = (c) => (c === '1h após a refeição' ? '1h após'
+    : c === 'Antes da refeição' ? 'antes'
+    : c === '2h após a refeição' ? '2h'
+    : c.replace(/^1h /, '').replace('café da manhã', 'café'));
+  return [{ value: 'todos', label: 'Todos' }, ...[...known, ...extra].map((c) => ({ value: c, label: short(c) }))];
+}
 
 function glucoseCardHtml(state) {
   const allRaw = glucoseSeries(state.glucoseReadings, 0);
@@ -6590,7 +6617,7 @@ function glucoseCardHtml(state) {
       </form>
 
       <div class="chip-row" role="group" aria-label="Filtrar o gráfico de glicose" style="margin:.1rem 0 .55rem">
-        ${GLU_FILTERS.map((f) => `<button type="button" class="chip ${gluFilter === f.value ? 'active' : ''}" data-glu-filter="${esc(f.value)}">${esc(f.label)}</button>`).join('')}
+        ${gluFilterList(state.glucoseReadings).map((f) => `<button type="button" class="chip ${gluFilter === f.value ? 'active' : ''}" data-glu-filter="${esc(f.value)}">${esc(f.label)}</button>`).join('')}
       </div>
       ${points.length ? lineChart(points, { refMin: hasRef ? refMin : undefined, refMax: hasRef ? refMax : undefined, ariaLabel: 'Glicose ao longo do tempo', height: 200 })
         : gluFilter === 'todos'
@@ -9412,7 +9439,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v11.1. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v11.2. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -10859,15 +10886,18 @@ function suggestChips(state, now = new Date()) {
 
 function detectGlucoseContext(t) {
   if (/jejum|em jejum|antes de comer nada|acordando/.test(t)) return 'Jejum';
+  const meal = __m['js/calculations.js'].glucoseMealOf(t);
+  const moment = __m['js/calculations.js'].glucoseMoment;
   /* Antes de comer vem primeiro: senão "antes do almoço" viraria 1h depois. */
-  if (/antes (da|de|do|das|dos)\s*(refeicao|comer|almoco|almocar|jantar|janta|lanche|ceia|cafe|manha)|pre.?prandial/.test(t)) return 'Antes da refeição';
+  if (/antes (da|de|do|das|dos)\s*(refeicao|comer|almoco|almocar|jantar|janta|lanche|ceia|cafe|manha)|pre.?prandial/.test(t)) return moment(meal, 'antes');
   /* Horas escritas vêm antes do nome da refeição: "2h depois do jantar" é 2h. */
   if (/(2\s*h|duas horas)\s*(depois|apos)?/.test(t) && /depois|apos|refeicao/.test(t)) return '2h após a refeição';
-  if (/(1\s*h|uma hora)\s*(depois|apos)?/.test(t) && /depois|apos|refeicao/.test(t)) return '1h após a refeição';
+  if (/(1\s*h|uma hora)\s*(depois|apos)?/.test(t) && /depois|apos|refeicao/.test(t)) return moment(meal, 'depois');
   /* Outro tempo de espera (meia hora, 3h, 40 min): não é 1h nem 2h, então pergunto. */
   if (/meia hora|hora e meia|\bmin\b|minutos?|\b[3-9]\s*h\b/.test(t)) return null;
   /* Convenção do Iago: fora o jejum, é sempre 1h depois de comer. */
-  if (/cafe da manha|almoco|almocar|jantar|janta|lanche|ceia|refeicao/.test(t)) return '1h após a refeição';
+  if (meal) return moment(meal, 'depois');
+  if (/refeicao|comer/.test(t)) return '1h após a refeição';
   if (/aleatoria|qualquer hora|sem horario/.test(t)) return 'Aleatória';
   return null;
 }
@@ -11911,8 +11941,16 @@ let qePrefs = qeLoadPrefs();
 function mealContext(word) {
   const key = norm(word).replace(/\s+/g, ' ').trim();
   if (!key) return null;
+  const calc = __m['js/calculations.js'];
+  const mealHit = calc.glucoseMealOf(key);
   const custom = qePrefs.meals && qePrefs.meals[key];
   if (custom) return { value: custom, meal: true };
+  /* Tempo que não é 1h nem 2h (meia hora, 40 min, 3h) não vira momento: pergunto. */
+  if (/meia hora|hora e meia|min|minutos?|[3-9] ?h/.test(key)) return null;
+  if (/^2 ?h|duas horas/.test(key) && /depois|apos|refeicao/.test(key)) return { value: '2h após a refeição', meal: false };
+  if (mealHit && /antes/.test(key)) return { value: calc.glucoseMoment(mealHit, 'antes'), meal: false };
+  if (mealHit && /depois|pos|^1 ?h|^uma hora/.test(key)) return { value: calc.glucoseMoment(mealHit, 'depois'), meal: false };
+  if (mealHit && mealHit.re.test(key)) return { value: calc.glucoseMoment(mealHit, 'depois'), meal: false };
   /* "2h após o almoço", "1 hora depois da refeição" */
   const hours = key.match(/^(\d)\s*h(?:oras?)?\s*(?:apos|depois)(?:\s+(?:a|o|as|os|da|do|das|dos))?\s*(refeicao|comer|almoco|jantar|janta|lanche|ceia|cafe da manha|manha)?$/);
   if (hours) return { value: `${hours[1]}h após a refeição`, meal: Boolean(hours[2]) };
@@ -12020,6 +12058,24 @@ function analyzeTableRow(raw) {
 }
 
 /* Registro já existente igual a esta linha. */
+/* Registro já salvo com o mesmo dia e valor, mas com momento genérico ("1h após a refeição"):
+   a linha não cria outro registro, completa o momento do que já existe. */
+const GENERIC_CONTEXTS = ['1h após a refeição', 'Antes da refeição', '2h após a refeição', ''];
+function rowFillTarget(row) {
+  if (!row || row.status !== 'ready' || row.key !== 'glicose') return null;
+  const mine = row.values && row.values.context;
+  if (!mine || GENERIC_CONTEXTS.includes(mine)) return null;
+  const list = (ctx.state.glucoseReadings || []).filter((g) => g.date === row.values.date
+    && Number(g.value) === Number(row.values.value)
+    && GENERIC_CONTEXTS.includes(g.context || ''));
+  if (!list.length) return null;
+  /* Mesmo dia e mesmo valor podem repetir (13/12 tem dois 101): a hora decide. */
+  const time = row.values.time || '';
+  if (!time) return list.length === 1 ? list[0] : null;
+  const sameTime = list.filter((g) => (g.time || '') === time);
+  return sameTime.length === 1 ? sameTime[0] : null;
+}
+
 function rowDuplicate(row) {
   if (row.status !== 'ready') return false;
   const st = ctx.state;
@@ -12118,9 +12174,10 @@ function startBatch(lines) {
   push({ type: 'batch', batch });
   const readyRows = rows.filter((r) => r.status === 'ready');
   const dups = readyRows.filter((r) => rowDuplicate(r)).length;
-  const ready = readyRows.length - dups;
+  const fills = readyRows.filter((r) => rowFillTarget(r)).length;
+  const ready = readyRows.length - dups - fills;
   const toCheck = rows.length - readyRows.length;
-  bot(`${clean.length} ${clean.length === 1 ? 'linha' : 'linhas'}${headers ? ` (e ${headers} de cabeçalho, ignorada${headers > 1 ? 's' : ''})` : ''}: ${ready} ${ready === 1 ? 'pronta' : 'prontas'} para salvar${dups ? `, ${dups} já ${dups === 1 ? 'está' : 'estão'} no diário` : ''}${toCheck ? `, ${toCheck} para conferir` : ''}. Nada foi salvo ainda — confira cada uma.`);
+  bot(`${clean.length} ${clean.length === 1 ? 'linha' : 'linhas'}${headers ? ` (e ${headers} de cabeçalho, ignorada${headers > 1 ? 's' : ''})` : ''}: ${ready} ${ready === 1 ? 'pronta' : 'prontas'} para salvar${dups ? `, ${dups} já ${dups === 1 ? 'está' : 'estão'} no diário` : ''}${fills ? `, ${fills} ${fills === 1 ? 'completa' : 'completam'} o momento de um registro` : ''}${toCheck ? `, ${toCheck} para conferir` : ''}. Nada foi salvo ainda — confira cada uma.`);
   renderPanel();
 }
 
@@ -12128,7 +12185,8 @@ function batchRowHtml(row) {
   const intent = row.key ? INTENTS[row.key] : null;
   const label = intent ? intent.label : 'Não entendi';
   const tone = row.status === 'ready' ? 'is-ready' : row.status === 'unknown' ? 'is-unknown' : 'is-todo';
-  const badge = row.status === 'ready' ? (rowDuplicate(row) ? 'já no diário' : 'pronta') : row.status === 'unknown' ? 'não entendi' : row.status === 'nodate' ? 'falta a data' : 'falta informação';
+  const fill = rowFillTarget(row);
+  const badge = row.status === 'ready' ? (fill ? 'completa o momento' : rowDuplicate(row) ? 'já no diário' : 'pronta') : row.status === 'unknown' ? 'não entendi' : row.status === 'nodate' ? 'falta a data' : 'falta informação';
   const shown = row.status === 'ready' && intent
     ? understoodLine(row.values)
     : understoodLine(row.values);
@@ -12139,14 +12197,16 @@ function batchRowHtml(row) {
     </div>
     <p class="qe-row-src">${esc(row.text)}</p>
     ${shown ? `<p class="qe-row-parsed">${esc(shown)}${row.inherited ? ' <span class="qe-row-note">data da linha de cima</span>' : ''}${row.date && !row.hasYear ? ' <span class="qe-row-note">ano não informado — usei o atual</span>' : ''}</p>` : ''}
-    ${row.status === 'ready' && rowDuplicate(row) ? '<div class="qe-row-hint">Este registro já está no diário, com a mesma data e o mesmo valor. Se não for repetir de propósito, descarte.</div>' : ''}
+    ${fill ? `<div class="qe-row-hint">Este valor já está no diário como “${esc(fill.context || 'sem momento')}”. Posso só completar o momento para “${esc(row.values.context)}”, sem criar outro registro.</div>` : ''}
+    ${row.status === 'ready' && !fill && rowDuplicate(row) ? '<div class="qe-row-hint">Este registro já está no diário, com a mesma data e o mesmo valor. Se não for repetir de propósito, descarte.</div>' : ''}
     ${row.status !== 'ready' ? `<div class="qe-row-hint">${batchHint(row)}</div>` : ''}
     ${row.editing ? `<form class="qe-row-fix" data-row-form="${row.id}">
       <input type="text" value="${esc(row.text)}" aria-label="Corrigir a linha ${esc(row.text)}" autocomplete="off">
       <button type="submit" class="btn btn-secondary btn-sm">Reanalisar</button>
     </form>` : ''}
     <div class="qe-row-actions">
-      ${row.status === 'ready' ? `<button type="button" class="btn btn-primary btn-sm" data-row-save="${row.id}">${icon('check')} Salvar</button>` : ''}
+      ${row.status === 'ready' && fill ? `<button type="button" class="btn btn-primary btn-sm" data-row-fill="${row.id}">${icon('check')} Completar</button>` : ''}
+      ${row.status === 'ready' && !fill ? `<button type="button" class="btn btn-primary btn-sm" data-row-save="${row.id}">${icon('check')} Salvar</button>` : ''}
       <button type="button" class="btn btn-secondary btn-sm" data-row-edit="${row.id}">${row.status === 'ready' ? 'Corrigir' : 'Corrigir linha'}</button>
       <button type="button" class="btn btn-ghost btn-sm" data-row-drop="${row.id}">Descartar</button>
     </div>
@@ -12156,14 +12216,14 @@ function batchRowHtml(row) {
 function batchHtml(item) {
   const batch = item.batch;
   const rows = batch.rows;
-  const ready = rows.filter((r) => r.status === 'ready' && !rowDuplicate(r)).length;
+  const ready = rows.filter((r) => r.status === 'ready' && !rowDuplicate(r) && !rowFillTarget(r)).length;
   if (batch.done) {
     return `<div class="qe-batch is-done"><div class="qe-batch-head">${icon('check')}<strong>${esc(batch.result || 'Lista concluída')}</strong></div></div>`;
   }
   if (!rows.length) return `<div class="qe-batch"><p class="help-text">Nenhuma linha para revisar.</p></div>`;
   return `<div class="qe-batch" data-batch="${batch.id}">
     <div class="qe-batch-head">
-      <strong>${rows.length} ${rows.length === 1 ? 'linha' : 'linhas'} · ${ready} ${ready === 1 ? 'pronta' : 'prontas'}</strong>
+      <strong>${rows.length} ${rows.length === 1 ? 'linha' : 'linhas'} · ${ready} ${ready === 1 ? 'pronta' : 'prontas'}${(() => { const f = rows.filter((r) => rowFillTarget(r)).length; const d = rows.filter((r) => r.status === 'ready' && !rowFillTarget(r) && rowDuplicate(r)).length; return `${f ? ` · ${f} para completar` : ''}${d ? ` · ${d} já no diário` : ''}`; })()}</strong>
       <span class="help-text">Nada foi salvo ainda.</span>
     </div>
     <ul class="qe-rows">${rows.map(batchRowHtml).join('')}</ul>
@@ -12203,7 +12263,7 @@ function batchCommitRow(row) {
 function batchSave(ids) {
   const batch = ui.batch;
   if (!batch) return;
-  const targets = batch.rows.filter((r) => r.status === 'ready' && (!ids ? !rowDuplicate(r) : ids.includes(r.id)));
+  const targets = batch.rows.filter((r) => r.status === 'ready' && !rowFillTarget(r) && (!ids ? !rowDuplicate(r) : ids.includes(r.id)));
   let saved = 0;
   for (const row of targets) if (batchCommitRow(row)) saved += 1;
   batch.rows = batch.rows.filter((r) => r.status !== 'saved');
@@ -12213,7 +12273,8 @@ function batchSave(ids) {
     batch.result = `${saved} ${saved === 1 ? 'registro salvo' : 'registros salvos'}. Se precisar, desfaça no aviso embaixo.`;
     ui.batch = null;
   } else {
-    batch.result = `${saved} ${saved === 1 ? 'salvo' : 'salvos'} · ${left} ${left === 1 ? 'linha' : 'linhas'} em aberto`;
+    const pend = batch.rows.filter((r) => rowFillTarget(r)).length;
+    batch.result = `${saved} ${saved === 1 ? 'salvo' : 'salvos'} · ${left} ${left === 1 ? 'linha' : 'linhas'} em aberto${pend ? ` (${pend} ${pend === 1 ? 'espera' : 'esperam'} o toque em Completar)` : ''}`;
   }
   renderPanel();
 }
@@ -12454,9 +12515,25 @@ function renderPanel() {
 
 function bindPanel() {
   els.log.addEventListener('click', (e) => {
-    const rbtn = e.target.closest('[data-row-save],[data-row-edit],[data-row-drop],[data-batch-save],[data-batch-drop],[data-learn-yes],[data-learn-no]');
+    const rbtn = e.target.closest('[data-row-save],[data-row-fill],[data-row-edit],[data-row-drop],[data-batch-save],[data-batch-drop],[data-learn-yes],[data-learn-no]');
     if (rbtn) {
       const d = rbtn.dataset;
+      if (d.rowFill) {
+        const row = batchRow(d.rowFill);
+        const target = row ? rowFillTarget(row) : null;
+        if (row && target) {
+          const next = row.values.context;
+          const ok = ctx.updateState((s) => {
+            const rec = s.glucoseReadings.find((g) => g.id === target.id);
+            if (rec) rec.context = next;
+          });
+          if (ok) {
+            row.status = 'done';
+            bot(`Completei o momento do registro de ${row.values.value} mg/dL: agora é “${next}”. Nada duplicado.`);
+          }
+        }
+        return renderPanel();
+      }
       if (d.rowSave) return batchSave([d.rowSave]);
       if (d.rowEdit) { const row = batchRow(d.rowEdit); if (row) { row.editing = true; renderPanel(); } return; }
       if (d.rowDrop) return batchDrop(d.rowDrop);
@@ -12877,7 +12954,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '11.1';
+const APP_VERSION = '11.2';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;
