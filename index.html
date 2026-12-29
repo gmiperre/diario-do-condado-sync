@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-DsIQGmzNgKsZpe1COymb3edvds09ySdI/LSyzhTo7/Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-pVGVt+qe+tawwsJP2ni2jDY09O2YajfzjAjDLCnXQLc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <script>try{var s=JSON.parse(localStorage.getItem('diario-do-condado-v1')||'null');var t=s&&s.theme;var h=document.documentElement;if(t==='claro'||t==='escuro'){h.setAttribute('data-theme',t);h.setAttribute('data-theme-resolved',t);}else{var d=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);h.setAttribute('data-theme-resolved',d?'escuro':'claro');}}catch(e){}</script>
   <title>Diário do Condado</title>
@@ -4949,7 +4949,8 @@ const COLLECTIONS = [
   ['movements', 'movements'],
 ];
 
-const SCALARS = ['babyName', 'phase', 'birth', 'theme', 'gestationRef', 'budgetCapCents', 'careSettings', 'diaperStock', 'enxovalCategories', 'enxovalFilters', 'listSections'];
+/* 'theme' fica fora de propósito: modo claro/escuro é preferência do aparelho, não do diário. */
+const SCALARS = ['babyName', 'phase', 'birth', 'gestationRef', 'budgetCapCents', 'careSettings', 'diaperStock', 'enxovalCategories', 'enxovalFilters', 'listSections'];
 const PLAN_FIELDS = ['maternity', 'address', 'route', 'teamPhone', 'maternityPhone', 'firstCall'];
 
 let cfg = loadCfg();
@@ -5275,7 +5276,13 @@ async function pushDoc(doc, baseVersion) {
 }
 
 function plainDoc(state) {
-  return structuredClone(state);
+  const doc = structuredClone(state);
+  /* O tema do aparelho não sobe para a nuvem. */
+  delete doc.theme;
+  if (doc._stamps) delete doc._stamps['scalar:theme'];
+  if (doc._scalarTs) delete doc._scalarTs['scalar:theme'];
+  if (doc._tomb) delete doc._tomb['scalar:theme'];
+  return doc;
 }
 
 async function syncNow(reason = 'auto') {
@@ -7083,14 +7090,17 @@ function renderCare(body, ctx, actions) {
   bindGlucoseCard(body, ctx);
 
   actions.querySelector('#care-ref').onclick = () => openRefModal(ctx);
-  body.querySelector('#day-prev').onclick = () => { careDayISO = addDaysISO(day, -1); renderCuidadosView(body.closest('.view-root'), ctx); };
+  /* Trocar de dia redesenha a tela em que o diário da mãe está aberto (aba Mãe),
+     nunca a aba Cuidados. */
+  const refreshDay = () => { if (ctx.render) ctx.render(); else renderCuidadosView(body.closest('.view-root'), ctx); };
+  body.querySelector('#day-prev').onclick = () => { careDayISO = addDaysISO(day, -1); refreshDay(); };
   body.querySelector('#day-next').onclick = () => {
     const next = addDaysISO(day, 1);
-    if (next <= today) { careDayISO = next; renderCuidadosView(body.closest('.view-root'), ctx); }
+    if (next <= today) { careDayISO = next; refreshDay(); }
   };
-  body.querySelector('#day-today')?.addEventListener('click', () => { careDayISO = today; renderCuidadosView(body.closest('.view-root'), ctx); });
+  body.querySelector('#day-today')?.addEventListener('click', () => { careDayISO = today; refreshDay(); });
   body.querySelector('#day-pick').onchange = (e) => {
-    if (parseLocalDate(e.target.value)) { careDayISO = e.target.value; renderCuidadosView(body.closest('.view-root'), ctx); }
+    if (parseLocalDate(e.target.value)) { careDayISO = e.target.value; refreshDay(); }
   };
   body.querySelectorAll('[data-water]').forEach((b) => { b.onclick = () => addWater(ctx, Number(b.dataset.water), day); });
   body.querySelector('#water-other').onclick = () => {
