@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-MzofF/j2uVOCCRJh0e79/wOgyRmWApx+LxsudPeQyOU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-XiGHJoGaaxpT1flClqj2D+wn2b4lQzu3RYBBTuIOXDg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <script>try{var s=JSON.parse(localStorage.getItem('diario-do-condado-v1')||'null');var t=s&&s.theme;var h=document.documentElement;if(t==='claro'||t==='escuro'){h.setAttribute('data-theme',t);h.setAttribute('data-theme-resolved',t);}else{var d=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);h.setAttribute('data-theme-resolved',d?'escuro':'claro');}}catch(e){}</script>
   <title>Diário do Condado</title>
@@ -1902,6 +1902,15 @@ html[data-theme-resolved="escuro"] .modal-backdrop { background: rgba(8, 10, 6, 
 
 .jy-detail-phrase { margin: .1rem 0 0; font-size: .92rem; font-style: italic; color: var(--ink-soft); }
 .jy-row-phrase { margin: .06rem 0 0; font-size: .82rem; font-style: italic; color: var(--ink-soft); }
+.sync-chip { display: inline-flex; align-items: center; gap: .3rem; margin: .45rem .1rem 0; padding: .18rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; border: 1px solid var(--line, #e3d9c4); color: var(--ink-soft); background: rgba(0,0,0,.02); }
+.sync-chip.is-ok { color: #2E4A33; border-color: #b9d0b4; background: #eef4ea; }
+.sync-chip.is-syncing { color: #8C6A2E; border-color: #e0cf9f; background: #faf3e2; }
+.sync-chip.is-error { color: #8f3a2e; border-color: #e2b7ad; background: #fbeee9; }
+.sync-card .sync-family { margin-top: .9rem; display: grid; gap: .55rem; }
+.sync-card .sync-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.sync-card .sync-row input { flex: 1 1 10rem; min-width: 8rem; }
+.sync-card .help-text.is-ok { color: #2E4A33; }
+.sync-card .help-text.is-error { color: #8f3a2e; }
 </style>
 </head>
 <body>
@@ -2544,7 +2553,7 @@ const DEFAULT_LIST_SECTIONS = [
 function defaultListSections() {
   return DEFAULT_LIST_SECTIONS.map((s) => ({ ...s }));
 }
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 const ENXOVAL_CATEGORIES = [
   'Roupas e acessórios',
@@ -2697,6 +2706,9 @@ function defaultFilters() {
 function createEmptyState() {
   return {
     schemaVersion: SCHEMA_VERSION,
+    _stamps: {},
+    _scalarTs: {},
+    _tomb: {},
     babyName: '',
     phase: 'gestacao',
     birth: null,
@@ -2774,7 +2786,7 @@ function validateAndMigrateBackup(data, opts = {}) {
   if (Number.isInteger(data.schemaVersion) && data.schemaVersion > SCHEMA_VERSION) {
     return { ok: false, error: 'Este backup é de uma versão mais nova do Diário do Condado.' };
   }
-  const known = ['listSections', 'schemaVersion', 'babyName', 'phase', 'birth', 'theme', 'gestationRef', 'prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'enxovalCategories', 'enxovalFilters', 'budgetCapCents', 'routineLogs', 'careDays', 'glucoseReadings', 'vaccines', 'careSettings', 'contractions', 'memories', 'diaperStock', 'growth', 'birthPlan', 'movements'];
+  const known = ['listSections', 'schemaVersion', 'babyName', 'phase', 'birth', 'theme', 'gestationRef', 'prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'enxovalCategories', 'enxovalFilters', 'budgetCapCents', 'routineLogs', 'careDays', 'glucoseReadings', 'vaccines', 'careSettings', 'contractions', 'memories', 'diaperStock', 'growth', 'birthPlan', 'movements', '_stamps', '_scalarTs', '_tomb'];
   if (!known.some((k) => Object.hasOwn(data, k))) return { ok: false, error: 'Este JSON não parece ser um backup do Diário do Condado.' };
   for (const field of ['prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'routineLogs', 'glucoseReadings', 'vaccines', 'contractions', 'memories', 'growth', 'movements']) {
     if (field in data && (!Array.isArray(data[field]) || data[field].some((r) => !r || typeof r !== 'object' || Array.isArray(r)))) {
@@ -3036,6 +3048,18 @@ function validateAndMigrateBackup(data, opts = {}) {
   }
 
   if (!opts.keepSeed && Array.isArray(data.enxovalItems) && data.enxovalItems.length === 0) state.enxovalItems = [];
+  const stampsOf = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const out = {};
+    for (const [key, ts] of Object.entries(value)) {
+      if (typeof key === 'string' && Number.isFinite(Number(ts))) out[key] = Number(ts);
+    }
+    return out;
+  };
+  state._stamps = stampsOf(data._stamps);
+  state._scalarTs = stampsOf(data._scalarTs);
+  state._tomb = stampsOf(data._tomb);
+
   return { ok: true, state };
 }
 
@@ -4820,6 +4844,511 @@ function renderArquivoView(root, ctx) {
 }
 
 return { renderArquivoView };
+})();
+
+__m['js/sync.js'] = (function () {
+/* Sincronização opcional entre dois aparelhos (Supabase: GoTrue + PostgREST).
+   Sem configuração, o app é exatamente o local de sempre: nada sai do navegador.
+   Sincronizar não é backup: a exportação local continua sendo a rede de segurança. */
+const { todayLocalISO } = __m['js/calculations.js'];
+
+const CFG_KEY = 'diario-sync-config';
+const SESSION_KEY = 'diario-sync-session';
+
+const COLLECTIONS = [
+  ['prenatalAppointments', 'prenatalAppointments'],
+  ['prenatalQuestions', 'prenatalQuestions'],
+  ['agendaEvents', 'agendaEvents'],
+  ['lists', 'lists'],
+  ['enxovalItems', 'enxovalItems'],
+  ['routineLogs', 'routineLogs'],
+  ['glucoseReadings', 'glucoseReadings'],
+  ['vaccines', 'vaccines'],
+  ['contractions', 'contractions'],
+  ['memories', 'memories'],
+  ['growth', 'growth'],
+  ['movements', 'movements'],
+];
+
+const SCALARS = ['babyName', 'phase', 'birth', 'theme', 'gestationRef', 'budgetCapCents', 'careSettings', 'diaperStock', 'enxovalCategories', 'enxovalFilters', 'listSections'];
+const PLAN_FIELDS = ['maternity', 'address', 'route', 'teamPhone', 'maternityPhone', 'firstCall'];
+
+let cfg = loadCfg();
+let session = loadSession();
+let familyId = cfg.familyId || null;
+let deviceId = cfg.deviceId || null;
+let status = { kind: 'local', text: 'Só neste aparelho', at: null };
+let timer = null;
+let pushing = false;
+let api = null;
+
+function readJson(key) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
+}
+function writeJson(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* espaço cheio: segue local */ }
+}
+function loadCfg() { return readJson(CFG_KEY) || {}; }
+function loadSession() { return readJson(SESSION_KEY) || null; }
+
+function saveCfg() {
+  cfg = { ...cfg, familyId, deviceId };
+  writeJson(CFG_KEY, cfg);
+}
+
+function configured() { return Boolean(cfg.url && cfg.anonKey); }
+function signedIn() { return Boolean(session && session.access_token); }
+function baseUrl() { return String(cfg.url || '').replace(/\/+$/, ''); }
+
+async function request(path, options = {}) {
+  const url = `${baseUrl()}${path}`;
+  const headers = {
+    apikey: cfg.anonKey,
+    Authorization: `Bearer ${(session && session.access_token) || cfg.anonKey}`,
+    'Content-Type': 'application/json',
+    ...(options.headers || {}),
+  };
+  const res = await fetch(url, { ...options, headers });
+  const text = await res.text();
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (!res.ok) {
+    const message = (body && (body.message || body.error_description || body.msg || body.hint)) || `HTTP ${res.status}`;
+    const err = new Error(message);
+    err.status = res.status;
+    err.body = body;
+    throw err;
+  }
+  return body;
+}
+
+/* ---------- autenticação ---------- */
+function storeSession(next) {
+  session = next;
+  writeJson(SESSION_KEY, next);
+}
+
+async function signUp(email, password) {
+  const body = await request('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password }) });
+  if (body && body.access_token) storeSession({ access_token: body.access_token, refresh_token: body.refresh_token, expires_at: Date.now() + (body.expires_in || 3600) * 1000, email });
+  return body;
+}
+
+async function signIn(email, password) {
+  const body = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) });
+  storeSession({ access_token: body.access_token, refresh_token: body.refresh_token, expires_at: Date.now() + (body.expires_in || 3600) * 1000, email });
+  return body;
+}
+
+async function ensureFresh() {
+  if (!session) return false;
+  if (session.expires_at && session.expires_at - Date.now() > 60000) return true;
+  if (!session.refresh_token) return false;
+  try {
+    const body = await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: session.refresh_token }) });
+    storeSession({ ...session, access_token: body.access_token, refresh_token: body.refresh_token || session.refresh_token, expires_at: Date.now() + (body.expires_in || 3600) * 1000 });
+    return true;
+  } catch {
+    storeSession(null);
+    return false;
+  }
+}
+
+function signOut() {
+  storeSession(null);
+  localStorage.removeItem(SESSION_KEY);
+  familyId = null;
+  saveCfg();
+  setStatus({ kind: 'local', text: 'Só neste aparelho' });
+}
+
+/* ---------- família ---------- */
+async function createFamily(name) {
+  const rows = await request('/rest/v1/rpc/create_family', { method: 'POST', body: JSON.stringify({ p_name: name || 'Nosso diário' }) });
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  familyId = row && row.family_id;
+  cfg.code = row && row.invite_code;
+  saveCfg();
+  return row;
+}
+
+async function joinFamily(code) {
+  const rows = await request('/rest/v1/rpc/join_family', { method: 'POST', body: JSON.stringify({ p_code: String(code || '').trim().toLowerCase() }) });
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  familyId = row && row.family_id;
+  saveCfg();
+  return row;
+}
+
+/* ---------- carimbos e junção ---------- */
+/* Cada registro e cada campo escalar ganha um carimbo. Ao juntar dois aparelhos,
+   o carimbo mais novo vence; registro apagado deixa lápide. */
+function stampNow() { return Date.now(); }
+
+function flatten(doc) {
+  const items = new Map();
+  for (const [field] of COLLECTIONS) {
+    const list = Array.isArray(doc[field]) ? doc[field] : [];
+    for (const rec of list) if (rec && rec.id) items.set(`${field}:${rec.id}`, rec);
+  }
+  const bag = doc.birthPlan && Array.isArray(doc.birthPlan.bag) ? doc.birthPlan.bag : [];
+  for (const rec of bag) if (rec && rec.id) items.set(`bag:${rec.id}`, rec);
+  if (doc.careDays && typeof doc.careDays === 'object') {
+    for (const [day, rec] of Object.entries(doc.careDays)) if (rec) items.set(`careDays:${day}`, rec);
+  }
+  for (const key of SCALARS) if (doc[key] !== undefined) items.set(`scalar:${key}`, doc[key]);
+  for (const key of PLAN_FIELDS) {
+    const value = (doc.birthPlan || {})[key];
+    if (value !== undefined) items.set(`plan:${key}`, value);
+  }
+  return items;
+}
+
+function stampOf(doc, key) {
+  if (key.startsWith('scalar:') || key.startsWith('plan:')) {
+    const map = doc._scalarTs || {};
+    return Number(map[key] || 0);
+  }
+  const map = doc._stamps || {};
+  return Number(map[key] || 0);
+}
+
+function mergeDocs(local, remote) {
+  const a = local || {};
+  const b = remote || {};
+  const itemsA = flatten(a);
+  const itemsB = flatten(b);
+  const keys = new Set([...itemsA.keys(), ...itemsB.keys()]);
+  const winner = new Map();
+  for (const key of keys) {
+    const sa = stampOf(a, key);
+    const sb = stampOf(b, key);
+    const hasA = itemsA.has(key);
+    const hasB = itemsB.has(key);
+    if (hasA && !hasB) winner.set(key, { value: itemsA.get(key), stamp: sa });
+    else if (hasB && !hasA) winner.set(key, { value: itemsB.get(key), stamp: sb });
+    else if (sb > sa) winner.set(key, { value: itemsB.get(key), stamp: sb });
+    else winner.set(key, { value: itemsA.get(key), stamp: sa });
+  }
+  const stamps = { ...(b._stamps || {}), ...(a._stamps || {}) };
+  const scalarTs = { ...(b._scalarTs || {}), ...(a._scalarTs || {}) };
+  const tomb = { ...(b._tomb || {}), ...(a._tomb || {}) };
+  for (const [key, pick] of winner) {
+    if (!pick.stamp) continue;
+    if (key.startsWith('scalar:') || key.startsWith('plan:')) scalarTs[key] = Math.max(Number(scalarTs[key] || 0), pick.stamp);
+    else stamps[key] = Math.max(Number(stamps[key] || 0), pick.stamp);
+  }
+  for (const [key, ts] of Object.entries(tomb)) {
+    const pick = winner.get(key);
+    if (!pick || Number(ts) >= Number(pick.stamp || 0)) winner.delete(key);
+  }
+  const out = structuredClone(a);
+  out._stamps = stamps;
+  out._scalarTs = scalarTs;
+  out._tomb = tomb;
+
+  for (const [field] of COLLECTIONS) {
+    const order = [...(Array.isArray(a[field]) ? a[field] : []), ...(Array.isArray(b[field]) ? b[field] : [])]
+      .map((r) => r && r.id).filter(Boolean);
+    const seen = new Set();
+    const list = [];
+    for (const id of order) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const pick = winner.get(`${field}:${id}`);
+      if (pick) list.push(pick.value);
+    }
+    out[field] = list;
+  }
+
+  const plan = { ...(b.birthPlan || {}), ...(a.birthPlan || {}) };
+  for (const key of PLAN_FIELDS) {
+    const pick = winner.get(`plan:${key}`);
+    plan[key] = pick ? pick.value : '';
+  }
+  const bagOrder = [...((a.birthPlan && a.birthPlan.bag) || []), ...((b.birthPlan && b.birthPlan.bag) || [])].map((r) => r && r.id).filter(Boolean);
+  const bagSeen = new Set();
+  plan.bag = [];
+  for (const id of bagOrder) {
+    if (bagSeen.has(id)) continue;
+    bagSeen.add(id);
+    const pick = winner.get(`bag:${id}`);
+    if (pick) plan.bag.push(pick.value);
+  }
+  out.birthPlan = plan;
+
+  const days = { ...(b.careDays || {}), ...(a.careDays || {}) };
+  const careOut = {};
+  for (const day of Object.keys(days)) {
+    const pick = winner.get(`careDays:${day}`);
+    if (pick) careOut[day] = pick.value;
+  }
+  out.careDays = careOut;
+
+  for (const key of SCALARS) {
+    const pick = winner.get(`scalar:${key}`);
+    if (pick) out[key] = pick.value;
+  }
+  return out;
+}
+
+/* Compara antes/depois de uma mutação e carimba só o que mudou. */
+function stampDiff(before, after) {
+  const a = flatten(before || {});
+  const b = flatten(after || {});
+  const now = stampNow();
+  const stamps = { ...(after._stamps || {}) };
+  const scalarTs = { ...(after._scalarTs || {}) };
+  const tomb = { ...(after._tomb || {}) };
+  let changed = false;
+  for (const [key, value] of b) {
+    const old = a.get(key);
+    if (!old || JSON.stringify(old) !== JSON.stringify(value)) {
+      if (key.startsWith('scalar:') || key.startsWith('plan:')) scalarTs[key] = now;
+      else stamps[key] = now;
+      delete tomb[key];
+      changed = true;
+    }
+  }
+  for (const key of a.keys()) {
+    if (b.has(key)) continue;
+    tomb[key] = now;
+    if (key.startsWith('scalar:') || key.startsWith('plan:')) scalarTs[key] = now;
+    else stamps[key] = now;
+    changed = true;
+  }
+  after._stamps = stamps;
+  after._scalarTs = scalarTs;
+  after._tomb = tomb;
+  return changed;
+}
+
+function setStatus(next) {
+  status = { ...status, ...next, at: Date.now() };
+  if (api && api.onStatus) api.onStatus(status);
+}
+
+function statusHtml() {
+  const when = status.at ? new Date(status.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const map = {
+    local: ['sync-chip is-local', 'Só neste aparelho'],
+    ok: ['sync-chip is-ok', `Sincronizado${when ? ` às ${when}` : ''}`],
+    syncing: ['sync-chip is-syncing', 'Sincronizando…'],
+    error: ['sync-chip is-error', 'Sem sincronizar'],
+  };
+  const pick = map[status.kind] || map.local;
+  return `<span class="${pick[0]}" title="Sincronização entre aparelhos">${pick[1]}</span>`;
+}
+
+async function pull() {
+  const rows = await request('/rest/v1/rpc/pull_doc', { method: 'POST', body: JSON.stringify({ p_family: familyId }) });
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  return row || { doc: null, version: 0 };
+}
+
+async function pushDoc(doc, baseVersion) {
+  const rows = await request('/rest/v1/rpc/push_doc', { method: 'POST', body: JSON.stringify({ p_family: familyId, p_doc: doc, p_base: baseVersion, p_device: deviceId }) });
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  return row || { ok: true, version: baseVersion + 1 };
+}
+
+function plainDoc(state) {
+  return structuredClone(state);
+}
+
+async function syncNow(reason = 'auto') {
+  if (!api || !configured() || !signedIn() || !familyId || pushing) return;
+  if (!(await ensureFresh())) { setStatus({ kind: 'error', text: 'Entre de novo para sincronizar' }); return; }
+  pushing = true;
+  setStatus({ kind: 'syncing' });
+  try {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const remote = await pull();
+      const local = api.getState();
+      const merged = remote.doc ? mergeDocs(local, remote.doc) : local;
+      const strip = (s) => JSON.stringify({ ...s, _stamps: undefined, _scalarTs: undefined, _tomb: undefined });
+      if (strip(merged) !== strip(local)) api.replaceState(merged);
+      const res = await pushDoc(plainDoc(api.getState()), Number(remote.version || 0));
+      if (res && res.ok !== false) {
+        setStatus({ kind: 'ok' });
+        cfg.lastSyncAt = Date.now();
+        saveCfg();
+        return;
+      }
+    }
+    setStatus({ kind: 'error', text: 'Muitas mudanças ao mesmo tempo. Tenta de novo.' });
+  } catch (err) {
+    setStatus({ kind: 'error', text: err.message || 'Falha ao sincronizar' });
+  } finally {
+    pushing = false;
+  }
+}
+
+function schedule() {
+  if (!configured() || !signedIn() || !familyId) return;
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => { timer = null; syncNow('mudança'); }, 2500);
+}
+
+/* ---------- tela em Dados ---------- */
+function cardHtml() {
+  const ready = configured();
+  const inSession = signedIn();
+  const email = (session && session.email) || cfg.lastEmail || '';
+  const code = cfg.code || '';
+  const badge = status.kind === 'ok' ? 'badge-ok' : status.kind === 'error' ? 'badge-warn' : '';
+  const label = status.kind === 'ok' ? 'Sincronizado' : status.kind === 'syncing' ? 'Sincronizando' : status.kind === 'error' ? 'Sem sincronizar' : 'Local';
+  return `<section class="card sync-card" id="sync-card">
+    <div class="section-head">
+      <div>
+        <h3>Sincronização entre aparelhos</h3>
+        <p class="help-text">${ready ? (familyId ? `Diário da família conectado${code ? ` · código <strong>${code}</strong>` : ''}` : 'Conectado ao Supabase. Falta criar ou entrar no diário da família.') : 'Opcional. Sem configurar, o diário continua só neste aparelho.'}</p>
+      </div>
+      <span class="badge ${badge}">${label}</span>
+    </div>
+    <p class="help-text">Sincronizar não é backup: se um registro for apagado por engano, ele some nos dois aparelhos. A exportação em Dados continua sendo a rede de segurança — baixe o backup de vez em quando.</p>
+    <form id="sync-form" class="form-grid" novalidate>
+      <div class="form-field full">
+        <label for="sync-url">URL do projeto Supabase</label>
+        <input id="sync-url" type="url" placeholder="https://xxxxxxxx.supabase.co" value="${(cfg.url || '').replace(/"/g, '&quot;')}" />
+      </div>
+      <div class="form-field full">
+        <label for="sync-key">Chave pública (anon)</label>
+        <input id="sync-key" type="text" placeholder="eyJhbGciOi..." value="${(cfg.anonKey || '').replace(/"/g, '&quot;')}" />
+      </div>
+      <div class="form-field">
+        <label for="sync-email">Seu e-mail</label>
+        <input id="sync-email" type="email" autocomplete="username" value="${email.replace(/"/g, '&quot;')}" />
+      </div>
+      <div class="form-field">
+        <label for="sync-pass">Sua senha</label>
+        <input id="sync-pass" type="password" autocomplete="current-password" placeholder="mínimo 6 caracteres" />
+      </div>
+      <div id="sync-msg" class="help-text form-field full" role="status"></div>
+      <div class="form-field full btn-row">
+        <button type="submit" class="btn btn-primary" id="sync-save">Salvar conexão</button>
+        <button type="button" class="btn btn-secondary" id="sync-signin" ${ready ? '' : 'disabled'}>Entrar</button>
+        <button type="button" class="btn btn-secondary" id="sync-signup" ${ready ? '' : 'disabled'}>Criar conta</button>
+        ${inSession ? '<button type="button" class="btn btn-ghost" id="sync-signout">Sair</button>' : ''}
+      </div>
+    </form>
+    <div class="sync-family">
+      <div class="sync-row">
+        <button type="button" class="btn btn-secondary btn-sm" id="sync-create" ${inSession && !familyId ? '' : 'disabled'}>Criar o diário da família</button>
+        <input id="sync-code" type="text" placeholder="código do convite" maxlength="12" ${inSession && !familyId ? '' : 'disabled'} />
+        <button type="button" class="btn btn-secondary btn-sm" id="sync-join" ${inSession && !familyId ? '' : 'disabled'}>Entrar com código</button>
+      </div>
+      <div class="sync-row">
+        <button type="button" class="btn btn-primary btn-sm" id="sync-now" ${inSession && familyId ? '' : 'disabled'}>Sincronizar agora</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="sync-copy" ${code ? '' : 'disabled'}>Copiar código do convite</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="sync-demo">Carregar dados fictícios</button>
+      </div>
+      <p class="help-text" id="sync-status-line">${status.kind === 'ok' && status.at ? `Última sincronização às ${new Date(status.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.` : 'Ainda não sincronizado.'}</p>
+    </div>
+  </section>`;
+}
+
+function bindCard(root, ctx) {
+  const card = root.querySelector('#sync-card');
+  if (!card) return;
+  const msg = card.querySelector('#sync-msg');
+  const say = (text, tone = '') => { msg.textContent = text; msg.className = `help-text form-field full ${tone}`; };
+  const readForm = () => ({
+    url: card.querySelector('#sync-url').value.trim(),
+    anonKey: card.querySelector('#sync-key').value.trim(),
+    email: card.querySelector('#sync-email').value.trim(),
+    password: card.querySelector('#sync-pass').value,
+  });
+  card.querySelector('#sync-form').onsubmit = (e) => {
+    e.preventDefault();
+    const form = readForm();
+    if (!/^https?:\/\//.test(form.url) || form.anonKey.length < 20) { say('Confira a URL e a chave pública do projeto.', 'is-error'); return; }
+    cfg = { ...cfg, url: form.url, anonKey: form.anonKey, lastEmail: form.email };
+    saveCfg();
+    say('Conexão salva neste aparelho.', 'is-ok');
+    ctx.render();
+  };
+  card.querySelector('#sync-signin').onclick = async () => {
+    const form = readForm();
+    if (!configured()) { say('Salve a conexão primeiro.', 'is-error'); return; }
+    try {
+      await signIn(form.email, form.password);
+      cfg.lastEmail = form.email; saveCfg();
+      setStatus({ kind: 'ok', text: 'Conectado' });
+      ctx.render();
+    } catch (err) { say(`Não entrou: ${err.message}`, 'is-error'); }
+  };
+  card.querySelector('#sync-signup').onclick = async () => {
+    const form = readForm();
+    if (!configured()) { say('Salve a conexão primeiro.', 'is-error'); return; }
+    try {
+      const res = await signUp(form.email, form.password);
+      cfg.lastEmail = form.email; saveCfg();
+      if (res && res.access_token) { setStatus({ kind: 'ok' }); ctx.render(); }
+      else say('Conta criada. Se o projeto pedir confirmação de e-mail, confirme e depois toque em Entrar.', 'is-ok');
+    } catch (err) { say(`Não criou a conta: ${err.message}`, 'is-error'); }
+  };
+  const out = card.querySelector('#sync-signout');
+  if (out) out.onclick = () => { signOut(); ctx.render(); };
+  card.querySelector('#sync-create').onclick = async () => {
+    try {
+      const row = await createFamily();
+      say(row && row.invite_code ? `Diário criado. Código do convite: ${row.invite_code}` : 'Diário criado.', 'is-ok');
+      await syncNow('criação');
+      ctx.render();
+    } catch (err) { say(`Não criou: ${err.message}`, 'is-error'); }
+  };
+  card.querySelector('#sync-join').onclick = async () => {
+    const code = card.querySelector('#sync-code').value;
+    try {
+      await joinFamily(code);
+      say('Entrou no diário da família.', 'is-ok');
+      await syncNow('entrada');
+      ctx.render();
+    } catch (err) { say(`Código não aceito: ${err.message}`, 'is-error'); }
+  };
+  card.querySelector('#sync-now').onclick = async () => { await syncNow('manual'); ctx.render(); };
+  card.querySelector('#sync-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(cfg.code || ''); say('Código copiado.', 'is-ok'); } catch { say(`Código: ${cfg.code}`, 'is-ok'); }
+  };
+  card.querySelector('#sync-demo').onclick = () => {
+    if (!window.confirm('Carregar dados fictícios por cima do diário deste aparelho? Use só no começo, antes dos dados reais.')) return;
+    const today = todayLocalISO();
+    ctx.updateState((s) => {
+      s.babyName = 'Diana (teste)';
+      s.gestationRef = { date: today, weeks: 26, days: 3 };
+      s.birth = null;
+      s.phase = 'gestacao';
+      s.memories = [
+        { id: 'demo-m1', date: today, title: 'Primeiro ultrassom', text: 'Dados fictícios de teste.', photo: '', photoAlt: '' },
+        { id: 'demo-m2', date: today, title: 'Escolhemos o berço', text: '', photo: '', photoAlt: '' },
+      ];
+      s.glucoseReadings = [{ id: 'demo-g1', date: today, time: '07:10', value: 92, context: 'Jejum', notes: '' }];
+      s.movements = [{ id: 'demo-mv1', date: today, time: '14:00' }];
+    });
+    say('Dados fictícios carregados.', 'is-ok');
+  };
+}
+
+/* ---------- ciclo de vida ---------- */
+function init(nextApi) {
+  api = nextApi;
+  if (!deviceId) { deviceId = `dev-${Math.random().toString(36).slice(2, 10)}`; saveCfg(); }
+  if (!configured()) setStatus({ kind: 'local' });
+  else if (!signedIn()) setStatus({ kind: 'local', text: 'Conectado, sem sessão' });
+  else if (familyId) syncNow('abertura');
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && familyId && signedIn()) syncNow('volta');
+  });
+  setInterval(() => { if (familyId && signedIn() && !document.hidden) syncNow('intervalo'); }, 60000);
+}
+
+function configure(url, anonKey) {
+  cfg = { ...cfg, url: String(url || '').replace(/\/+$/, ''), anonKey: String(anonKey || '') };
+  saveCfg();
+}
+
+return { init, schedule, syncNow, mergeDocs, stampDiff, statusHtml, cardHtml, bindCard, configured, signedIn, configure, signIn, signUp, signOut, createFamily, joinFamily, familyId: () => familyId, status: () => status };
 })();
 
 __m['js/views/today.js'] = (function () {
@@ -8372,6 +8901,7 @@ const { isBaby, birthLabel, birthValid } = __m['js/phase.js'];
 const { openBirthModal, reopenGestation, undoBirth } = __m['js/phaseActions.js'];
 const { openGestationModal } = __m['js/views/today.js'];
 const theme = __m['js/theme.js'];
+const sync = __m['js/sync.js'];
 
 
 
@@ -8456,6 +8986,8 @@ function renderSettingsView(root, ctx) {
         </tbody></table></div>
       </section>
 
+      ${sync.cardHtml()}
+
       <section class="card">
         <h3>Reajustar o diário</h3>
         <p class="help-text">Se algo ficou fora do lugar — a fase, a data da gestação, um teste que virou registro — é por aqui.</p>
@@ -8469,6 +9001,7 @@ function renderSettingsView(root, ctx) {
     </div>
   `;
 
+  sync.bindCard(root, ctx);
   const birthBtn = root.querySelector('#btn-birth');
   if (birthBtn) birthBtn.onclick = () => openBirthModal(ctx);
   const editBirthBtn = root.querySelector('#btn-edit-birth');
@@ -11180,6 +11713,7 @@ const { renderArquivoView } = __m['js/views/arquivo.js'];
 const { isBaby, phaseOf } = __m['js/phase.js'];
 const theme = __m['js/theme.js'];
 const { phaseChipHtml, bindPhaseChip } = __m['js/phaseUi.js'];
+const sync = __m['js/sync.js'];
 
 
 
@@ -11219,8 +11753,10 @@ function getState() {
 }
 
 function updateState(mutator) {
+  const before = appState;
   const clone = structuredClone(appState);
   mutator(clone);
+  sync.stampDiff(before, clone);
   const res = saveState(clone);
   if (!res.ok) {
     showGlobalAlert(res.error, 'error');
@@ -11229,6 +11765,7 @@ function updateState(mutator) {
   showGlobalAlert('');
   appState = clone;
   render();
+  sync.schedule();
   return true;
 }
 
@@ -11311,8 +11848,16 @@ function render() {
   const ctx = { state: appState, navigate, updateState, replaceState, section: undefined };
   const chipSlot = document.getElementById('phase-slot');
   const chipBar = document.getElementById('phase-bar');
-  if (chipSlot) { chipSlot.innerHTML = phaseChipHtml(appState); bindPhaseChip(chipSlot, ctx); }
-  if (chipBar) { chipBar.innerHTML = phaseChipHtml(appState); bindPhaseChip(chipBar, ctx); }
+  if (chipSlot) {
+    chipSlot.innerHTML = phaseChipHtml(appState);
+    bindPhaseChip(chipSlot, ctx);
+    chipSlot.insertAdjacentHTML('beforeend', sync.statusHtml());
+  }
+  if (chipBar) {
+    chipBar.innerHTML = phaseChipHtml(appState);
+    bindPhaseChip(chipBar, ctx);
+    chipBar.insertAdjacentHTML('beforeend', sync.statusHtml());
+  }
   switch (currentRoute) {
     case 'today':
       if (baby) renderTodayBebeView(rootEl, ctx);
@@ -11395,10 +11940,22 @@ scheduleMidnightRefresh();
 
 render();
 
-window.__diario = { getState, navigate, updateState, render, phase: () => phaseOf(appState) };
+window.__diario = { getState, navigate, updateState, render, phase: () => phaseOf(appState), sync };
 
 const quickEntry = __m['js/quickEntry.js'];
 quickEntry.init({ getState, navigate, replaceState, updateState, render });
+
+sync.init({
+  getState,
+  replaceState,
+  render,
+  onStatus: () => {
+    const slot = document.getElementById('phase-slot');
+    if (!slot) return;
+    slot.querySelectorAll('.sync-chip').forEach((el) => el.remove());
+    slot.insertAdjacentHTML('beforeend', sync.statusHtml());
+  },
+});
 window.__diario.qe = {
   open: () => quickEntry.open(),
   close: () => quickEntry.close(),
