@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- Diário do Condado · versão 9 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
+<!-- Diário do Condado · versão 12 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-UroJTuuCBA5xZTS05waaX2dHtrBP2qoeLW5XJA9sNHc='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-JjanNR+8uJTzqbpIwioClnqYFcwYhum6AP3W6BEYREU='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -2014,6 +2014,14 @@ html[data-theme="escuro"] .qe-row-hint, html[data-theme-resolved="escuro"] .qe-r
 .qe-learn { border: 1px dashed var(--moss-2); border-radius: 12px; padding: .5rem .6rem; background: #f6f9f2; display: grid; gap: .4rem; }
 .qe-learn p { margin: 0; font-size: .8rem; }
 html[data-theme="escuro"] .qe-learn, html[data-theme-resolved="escuro"] .qe-learn { background: #1e2a1d; border-color: #3d5a3c; }
+/* ---------- guia de compra e busca de ofertas ---------- */
+a.chip { text-decoration: none; }
+.guia-nivel { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: .7rem .8rem; display: flex; flex-direction: column; gap: .3rem; }
+.guia-dica { font-size: .76rem; color: var(--ink-faint); margin: 0; }
+.guia-resumo { font-family: var(--font-serif); font-size: .98rem; font-weight: 600; margin: 0; color: var(--ink); }
+.guia-pontos { margin: .1rem 0 .2rem; padding-left: 1.05rem; font-size: .84rem; color: var(--ink-soft); display: flex; flex-direction: column; gap: .18rem; }
+.guia-pontos li::marker { color: var(--moss-2); }
+.guia-alerta { font-size: .82rem; color: var(--clay); background: var(--clay-tint); border: 1px solid #EBD0C7; border-radius: var(--r-sm); padding: .45rem .6rem; margin: .2rem 0 0; }
 </style>
 </head>
 <body>
@@ -2032,7 +2040,7 @@ html[data-theme="escuro"] .qe-learn, html[data-theme-resolved="escuro"] .qe-lear
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v11.2</span>
+        <span class="app-version">v12.0</span>
       </div>
     </aside>
 
@@ -3048,6 +3056,8 @@ function validateAndMigrateBackup(data, opts = {}) {
             note: str(o.note).slice(0, 200),
             favorite: o.favorite === true,
             reviewConfirmed: o.reviewConfirmed === true,
+            tier: ['ideal', 'bom', 'barato'].includes(o.tier) ? o.tier : '',
+            seenAt: str(o.seenAt).slice(0, 24),
           }))
         : [],
     }));
@@ -7794,12 +7804,594 @@ function recognizeStoreFromUrl(rawUrl) {
 
 return { SUPPORTED_STORES, recognizeStoreFromUrl };
 })();
+__m['js/guiaEnxoval.js'] = (function () {
+
+/* Guia de compra do enxoval.
+   Cada item tem critérios objetivos e três níveis: ideal, bom e barato.
+   Nada de marca ou preço fixo: o guia diz o que procurar no anúncio, o app abre a
+   busca na loja e o preço que vale é o da oferta que você registrar. */
+
+const NIVEIS = [
+  { id: 'ideal', nome: 'Ideal', curto: 'sem olhar o preço', dica: 'O que eu compraria se o preço não fosse o problema.', badge: 'badge-ok' },
+  { id: 'bom', nome: 'Bom', curto: 'melhor equilíbrio', dica: 'Mantém tudo o que importa e corta o conforto que não muda o uso.', badge: 'badge-gold' },
+  { id: 'barato', nome: 'Barato', curto: 'mínimo seguro', dica: 'O mais em conta que ainda é seguro. Aqui não se economiza em segurança.', badge: 'badge-sky' },
+];
+
+const LOJAS_BUSCA = [
+  { id: 'ml', nome: 'Mercado Livre' },
+  { id: 'amazon', nome: 'Amazon' },
+  { id: 'magalu', nome: 'Magalu' },
+  { id: 'shopee', nome: 'Shopee' },
+  { id: 'google', nome: 'Google Shopping' },
+];
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const slugBusca = (q) => norm(q).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function linkBusca(lojaId, termo) {
+  const q = String(termo || '').trim();
+  if (!q) return '';
+  if (lojaId === 'ml') return `https://lista.mercadolivre.com.br/${slugBusca(q)}`;
+  if (lojaId === 'amazon') return `https://www.amazon.com.br/s?k=${encodeURIComponent(q)}`;
+  if (lojaId === 'magalu') return `https://www.magazineluiza.com.br/busca/${encodeURIComponent(q)}/`;
+  if (lojaId === 'shopee') return `https://shopee.com.br/search?keyword=${encodeURIComponent(q)}`;
+  return `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(q)}`;
+}
+
+/* ------------------------------ guias ------------------------------ */
+
+const GUIAS = [
+  {
+    id: 'berco', nome: 'Berço',
+    chaves: ['berco'],
+    criterios: [
+      'Selo do Inmetro no berço ou na etiqueta.',
+      'Grade com no máximo 6 cm entre as barras e laterais fixas.',
+      'Estrado regulável em pelo menos 2 alturas.',
+      'Acabamento sem ponta, sem peça solta e com tinta atóxica.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Madeira maciça certificada, estrado em 3 alturas, laterais fixas.', pontos: ['Grade fixa dos dois lados', 'Estrado desce conforme o bebê cresce', 'Peças de reposição da marca'], busca: 'berço madeira certificado inmetro estrado regulável' },
+      bom: { resumo: 'Certificado, com 2 alturas e montagem simples.', pontos: ['Perde o terceiro nível e o acabamento fino', 'Mantém grade estreita e estrado firme'], busca: 'berço certificado inmetro 2 alturas' },
+      barato: { resumo: 'O berço certificado mais simples que ainda tenha estrado regulável.', pontos: ['Aceite menos acabamento e mais montagem', 'Não aceite grade larga nem colchão folgado'], busca: 'berço simples certificado inmetro' },
+    },
+    economize: ['Berço que vira cama: só vale se o quarto for pequeno.', 'Gaveta embaixo e dossel: ocupam espaço e sobem o preço sem mudar o sono.'],
+    atencao: 'Sem protetor de berço, sem travesseiro e sem cobertor solto. Bebê de barriga para cima, em colchão firme.',
+  },
+  {
+    id: 'colchao', nome: 'Colchão para berço',
+    chaves: ['colchao'],
+    criterios: [
+      'Firme: a mão não afunda. Espuma D28 ou mais (D33 se couber no orçamento).',
+      'Medida exata do berço, sem folga nas laterais.',
+      'Capa impermeável e lavável.',
+      'Colchão novo: usado perde firmeza e não dá para saber como foi guardado.',
+    ],
+    niveis: {
+      ideal: { resumo: 'D33 com capa impermeável removível e medida sob encomenda.', pontos: ['Dura mais e afunda menos', 'Capa lavável protege o miolo'], busca: 'colchão berço d33 firme impermeável' },
+      bom: { resumo: 'D28 firme com capa lavável.', pontos: ['Suficiente para o primeiro ano', 'Confira a densidade na etiqueta'], busca: 'colchão berço d28 firme' },
+      barato: { resumo: 'D28 sem capa impermeável, com protetor à parte.', pontos: ['Compre o protetor junto', 'Só aceite se for firme de verdade'], busca: 'colchão berço d28' },
+    },
+    economize: ['Colchão com tratamento antialérgico caro: o que resolve é capa lavável.', 'Colchão de mola para berço não é necessário.'],
+  },
+  {
+    id: 'comoda', nome: 'Cômoda ou organizador',
+    chaves: ['comoda', 'organizador de roupas', 'guarda-roupa'],
+    criterios: [
+      'Gavetas ou prateleiras com trava e cantos arredondados.',
+      'Topo na linha da cintura, para trocar o bebê em pé e com segurança.',
+      'Fixação na parede (anti-tombamento) incluída.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Cômoda de madeira com gavetas de correr, trava e fixação na parede.', pontos: ['Serve de trocador nos primeiros meses', 'Gaveta funda para fraldas'], busca: 'cômoda bebê gavetas trava fixação parede' },
+      bom: { resumo: 'Cômoda simples de MDF com 3 ou 4 gavetas.', pontos: ['MDF é leve: fixe na parede', 'Confira a profundidade das gavetas'], busca: 'cômoda bebê mdf gavetas' },
+      barato: { resumo: 'Estante ou prateleira firme com caixas organizadoras.', pontos: ['Custa uma fração da cômoda', 'Precisa de caixas com tampa para poeira'], busca: 'organizador de roupas bebê caixas' },
+    },
+    economize: ['Cômoda com berço acoplado.', 'Trocador de madeira separado: uma cômoda com topo livre resolve.'],
+    atencao: 'Móvel alto tem que ser fixado na parede, mesmo que pareça estável.',
+  },
+  {
+    id: 'trocador', nome: 'Trocador de mesa',
+    chaves: ['trocador de mesa', 'trocador'],
+    criterios: [
+      'Bordas altas nas laterais e superfície impermeável.',
+      'Cinto de segurança, mesmo que você nunca solte o bebê.',
+      'Altura confortável para você, sem curvar a coluna.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Trocador de mesa com bordas altas, cinto e capa lavável.', pontos: ['Fica firme sobre a cômoda', 'Capa troca em segundos'], busca: 'trocador de bebê bordas altas cinto' },
+      bom: { resumo: 'Trocador dobrável com estrutura rígida.', pontos: ['Serve na cômoda e na viagem', 'Confira se abre e trava sozinho'], busca: 'trocador bebê dobrável' },
+      barato: { resumo: 'Trocador de espuma sobre a cômoda, com toalha por cima.', pontos: ['Mais barato de todos', 'Não tem borda: nunca solte o bebê'], busca: 'trocador bebê espuma' },
+    },
+    economize: ['Trocador com balança: pesa uma vez por consulta.', 'Móvel trocador dedicado.'],
+    atencao: 'Nunca deixe o bebê sozinho no trocador, nem por um segundo.',
+  },
+  {
+    id: 'carrinho', nome: 'Carrinho',
+    chaves: ['carrinho'],
+    criterios: [
+      'Selo do Inmetro e reclínio total (posição horizontal) para o recém-nascido.',
+      'Fecha e abre com uma mão, com o bebê no colo na outra.',
+      'Altura da alça confortável para quem vai empurrar (confira na loja).',
+      'Cesto grande e freio nos dois lados.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Certificado, reclínio total, rodas com suspensão e fecho de uma mão.', pontos: ['Passa em calçada irregular sem sacudir', 'Cabe na mala do carro fechado'], busca: 'carrinho bebê reclinável total certificado inmetro suspensão' },
+      bom: { resumo: 'Certificado com reclínio total, sem suspensão.', pontos: ['Perde o conforto em piso ruim', 'Mantém o essencial para recém-nascido'], busca: 'carrinho bebê reclinável total certificado' },
+      barato: { resumo: 'Certificado com reclínio total, mais pesado e com fecho de duas mãos.', pontos: ['Aceite peso e menos manobra', 'Não aceite carrinho sem reclínio total'], busca: 'carrinho bebê reclinável certificado inmetro' },
+    },
+    economize: ['Carrinho 3 em 1 com moisés: o bebê sai do moisés em poucos meses.', 'Carrinho de gêmeos e modelos com bandeja de lanche.'],
+    atencao: 'Recém-nascido só em carrinho com reclínio total. Guarda-chuva fica para depois dos 6 meses.',
+  },
+  {
+    id: 'bebeconforto', nome: 'Bebê-conforto',
+    chaves: ['bebe-conforto', 'bebe conforto'],
+    criterios: [
+      'Selo do Inmetro e etiqueta com data de validade legível.',
+      'Base de instalação no carro (ou instalação com o cinto, bem presa).',
+      'Redutor para recém-nascido e capa lavável.',
+      'Usado só com histórico conhecido: uma queda pode rachar a estrutura por dentro.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Certificado, com base própria, redutor e encaixe no carrinho.', pontos: ['Base fica no carro: tira e põe rápido', 'Encaixa no carrinho do mesmo sistema'], busca: 'bebê conforto certificado inmetro com base redutor' },
+      bom: { resumo: 'Certificado, instalado com o cinto, com redutor.', pontos: ['Sem base: instala a cada saída', 'Confira a validade na etiqueta'], busca: 'bebê conforto certificado inmetro redutor' },
+      barato: { resumo: 'Certificado básico, sem redutor e sem base.', pontos: ['Use com o recém-nascido bem apoiado', 'Nunca sem etiqueta e validade'], busca: 'bebê conforto inmetro' },
+    },
+    economize: ['Bebê-conforto com base extra para o segundo carro.', 'Modelos com música e apoio de braço.'],
+    atencao: 'Bebê-conforto é para o carro, não para dormir em casa. Confira a validade: a estrutura envelhece.',
+  },
+  {
+    id: 'banheira', nome: 'Banheira',
+    chaves: ['banheira'],
+    criterios: [
+      'Apoio antiderrapante no fundo e bordas arredondadas.',
+      'Dreno para esvaziar sem levantar a banheira cheia.',
+      'Encaixe firme na banheira grande ou suporte próprio, sem balançar.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Banheira com dreno, apoio antiderrapante e suporte firme.', pontos: ['Salva a coluna na hora do banho', 'Dreno resolve o peso da água'], busca: 'banheira bebê com dreno antiderrapante suporte' },
+      bom: { resumo: 'Banheira simples com apoio e dreno.', pontos: ['Apoia na banheira grande', 'Confira se não escorrega'], busca: 'banheira bebê dreno' },
+      barato: { resumo: 'Banheira plástica básica mais apoio de banho.', pontos: ['Barata e leve', 'Sem dreno: esvazie com caneca'], busca: 'banheira bebê simples' },
+    },
+    economize: ['Banheira com hidromassagem ou termômetro embutido.', 'Suporte de banheira caro: um banquinho firme resolve.'],
+    atencao: 'Água morna, por volta de 37 °C, e nunca deixe o bebê sozinho na banheira.',
+  },
+  {
+    id: 'fralda', nome: 'Fralda descartável',
+    chaves: ['fralda descartavel'],
+    criterios: [
+      'Tamanho pelo peso do bebê, não pela idade.',
+      'Boa absorção noturna (a fralda que vaza de madrugada custa mais caro em roupa lavada).',
+      'Sem perfume, se a pele for sensível.',
+      'Compare pelo preço por unidade, não pelo preço do pacote.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Marca com boa absorção noturna e formato anatômico.', pontos: ['Aguenta a noite sem trocar', 'Fita que reposiciona sem rasgar'], busca: 'fralda descartável recém-nascido' },
+      bom: { resumo: 'Marca intermediária bem avaliada, sem perfume.', pontos: ['Bom custo por unidade', 'Teste um pacote antes de comprar em caixa'], busca: 'fralda descartável' },
+      barato: { resumo: 'Marca econômica testada em pouca quantidade.', pontos: ['Compre 1 pacote primeiro', 'Só estoque depois de aprovar'], busca: 'fralda descartável pacote econômico' },
+    },
+    economize: ['Fralda de tamanho maior "para durar": vaza e sai mais caro.', 'Estoque grande de RN: o bebê sai do tamanho em semanas.'],
+    atencao: 'Para recém-nascido, 1 a 2 pacotes de RN e 3 a 4 de P já bastam para a chegada.',
+  },
+  {
+    id: 'fraldadepano', nome: 'Fralda de pano',
+    chaves: ['fralda de pano'],
+    criterios: [
+      'Algodão ou gaze, macia depois de lavar.',
+      'Tamanho grande: serve de apoio, babador e paninho.',
+      'Cor clara para ver o que precisa lavar.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Gaze ou algodão duplo, grande e macio.', pontos: ['Fica melhor a cada lavagem', 'Serve para tudo nos primeiros meses'], busca: 'fralda de pano algodão gaze grande' },
+      bom: { resumo: 'Pacote de fraldas de pano comuns de algodão.', pontos: ['Bom preço por peça', 'Confira o tamanho antes'], busca: 'fralda de pano algodão pacote' },
+      barato: { resumo: 'Panos grandes de algodão vendidos por metro ou em kit.', pontos: ['Corte no tamanho que quiser', 'Lave antes do primeiro uso'], busca: 'pano de algodão bebê' },
+    },
+  },
+  {
+    id: 'lenco', nome: 'Lenço umedecido',
+    chaves: ['lenco umedecido'],
+    criterios: [
+      'Sem perfume e sem álcool.',
+      'Tampa que fecha de verdade: o pacote resseca rápido.',
+      'Para recém-nascido, algodão com água morna ainda é o mais barato e o mais gentil.',
+    ],
+    niveis: {
+      ideal: { resumo: '99% água, sem perfume, embalagem com tampa rígida.', pontos: ['Menos irritação nos primeiros meses', 'Não resseca no meio do pacote'], busca: 'lenço umedecido 99% água sem perfume' },
+      bom: { resumo: 'Marca conhecida sem perfume.', pontos: ['Bom preço por pacote', 'Confira a tampa'], busca: 'lenço umedecido sem perfume' },
+      barato: { resumo: 'Algodão em bolas ou disco com água morna.', pontos: ['Custo por limpeza menor', 'Mais trabalho na troca'], busca: 'algodão bolas recém-nascido' },
+    },
+  },
+  {
+    id: 'pomada', nome: 'Pomada para assaduras',
+    chaves: ['pomada'],
+    criterios: [
+      'Óxido de zinco na composição, sem perfume.',
+      'Textura grossa: forma uma camada de proteção.',
+      'Uma bisnaga dura meses: não precisa estocar.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Óxido de zinco concentrado, sem perfume, bisnaga grande.', pontos: ['Protege nas trocas da madrugada', 'Rende muito'], busca: 'pomada assaduras óxido de zinco' },
+      bom: { resumo: 'Versão genérica com a mesma composição.', pontos: ['Metade do preço da marca', 'Mesma função'], busca: 'pomada óxido de zinco genérica' },
+      barato: { resumo: 'Pomada de farmácia com óxido de zinco na fórmula.', pontos: ['Confira a composição no rótulo', 'Uma bisnaga basta'], busca: 'pomada para assadura bebê' },
+    },
+    economize: ['Pomada "com vitaminas": o que protege é o óxido de zinco.'],
+  },
+  {
+    id: 'mamadeira', nome: 'Mamadeira',
+    chaves: ['mamadeira'],
+    criterios: [
+      'Bico de fluxo lento para recém-nascido (o fluxo rápido engasga).',
+      'Vidro ou polipropileno livre de BPA, que aguente esterilização.',
+      'Duas unidades pequenas (150 a 160 ml) resolvem como reserva.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Duas de vidro com bico de fluxo lento e protetor de bico.', pontos: ['Vidro não guarda odor e esteriliza fácil', 'Bico lento para o RN'], busca: 'mamadeira vidro recém-nascido bico lento' },
+      bom: { resumo: 'Duas de polipropileno com bico de fluxo lento.', pontos: ['Leve e resistente a queda', 'Troque o bico a cada 2 ou 3 meses'], busca: 'mamadeira recém-nascido bico lento' },
+      barato: { resumo: 'Uma mamadeira simples e um bico de fluxo lento extra.', pontos: ['Bico extra é o que mais gasta', 'Esterilize antes do primeiro uso'], busca: 'mamadeira bebê bico lento' },
+    },
+    economize: ['Kit com 5 mamadeiras: você não sabe qual bico o bebê aceita.', 'Mamadeira com sensor de temperatura.'],
+    atencao: 'A recomendação é aleitamento materno. Mamadeira aqui é reserva, para quando precisar.',
+  },
+  {
+    id: 'bomba', nome: 'Bomba extratora de leite',
+    chaves: ['bomba'],
+    criterios: [
+      'Funil do tamanho certo do mamilo: é o que define se sai leite.',
+      'Elétrica com ajuste de sucção, ou manual se o uso for ocasional.',
+      'Peças que possam ser esterilizadas e compradas separadas.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Elétrica dupla com ajuste de sucção e funil do tamanho certo.', pontos: ['Tira os dois peitos em menos tempo', 'Ajuste evita dor'], busca: 'bomba extratora de leite elétrica dupla' },
+      bom: { resumo: 'Elétrica simples com ajuste.', pontos: ['Um lado por vez, mais tempo', 'Bem avaliada em conforto'], busca: 'bomba extratora de leite elétrica' },
+      barato: { resumo: 'Manual, que funciona bem para uso esporádico.', pontos: ['Barata e silenciosa', 'Cansa a mão em uso diário'], busca: 'bomba extratora de leite manual' },
+    },
+    economize: ['Bomba de hospital: alugue se precisar.', 'Bolsa térmica própria: uma bolsa comum com gelo resolve.'],
+    atencao: 'Item que pode esperar: compre depois de ver como a amamentação está indo.',
+  },
+  {
+    id: 'almofada', nome: 'Almofada de amamentação',
+    chaves: ['almofada de amamentacao'],
+    criterios: [
+      'Firme: não afunda com o peso do bebê.',
+      'Capa lavável (vai sujar muito).',
+      'Formato ferradura grande o suficiente para apoiar o bebê no colo.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Ferradura grande, firme, com capa removível lavável.', pontos: ['Apoia o bebê sem cansar o braço', 'Vira apoio para o bebê sentado depois'], busca: 'almofada amamentação firme capa lavável' },
+      bom: { resumo: 'Almofada comum com capa lavável.', pontos: ['Enchimento médio: teste se firme', 'Bom preço'], busca: 'almofada de amamentação' },
+      barato: { resumo: 'Travesseiro comum dobrado ou dois travesseiros em L.', pontos: ['Custo quase zero', 'Exige ajuste a cada mamada'], busca: 'travesseiro apoio amamentação' },
+    },
+  },
+  {
+    id: 'sutia', nome: 'Sutiã de amamentação',
+    chaves: ['sutia'],
+    criterios: [
+      'Sem aro e com abertura de um lado só, para abrir com uma mão.',
+      'Algodão com um pouco de elastano.',
+      'Compre um número acima do atual: o peito cresce mais no fim da gestação.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Três unidades sem aro, algodão, abertura frontal fácil.', pontos: ['Troca diária sem lavar todo dia', 'Não aperta o peito cheio'], busca: 'sutiã amamentação sem aro algodão' },
+      bom: { resumo: 'Duas unidades sem aro.', pontos: ['Suficiente para a primeira semana', 'Confira a abertura'], busca: 'sutiã amamentação' },
+      barato: { resumo: 'Tops de amamentação simples, sem bojo.', pontos: ['Baratos e confortáveis em casa', 'Menos sustentação'], busca: 'top amamentação' },
+    },
+  },
+  {
+    id: 'termometro', nome: 'Termômetro digital',
+    chaves: ['termometro'],
+    criterios: [
+      'Digital, com ponta flexível.',
+      'Leitura em poucos segundos e memória da última medida.',
+      'Termômetro de testa é prático, mas menos preciso: tenha um digital também.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Digital de ponta flexível, leitura rápida, com memória.', pontos: ['Mede em segundos com o bebê dormindo', 'Aviso sonoro no fim'], busca: 'termômetro digital ponta flexível' },
+      bom: { resumo: 'Digital simples de farmácia.', pontos: ['Faz a mesma medida', 'Só é mais lento'], busca: 'termômetro digital' },
+      barato: { resumo: 'O digital mais barato com selo do Inmetro.', pontos: ['Todos medem igual', 'Confira a bateria'], busca: 'termômetro digital bebê' },
+    },
+    economize: ['Termômetro infravermelho de ouvido: caro e erra em recém-nascido.'],
+  },
+  {
+    id: 'aspirador', nome: 'Aspirador nasal',
+    chaves: ['aspirador'],
+    criterios: [
+      'Ponta macia e filtro lavável.',
+      'Fácil de desmontar e higienizar.',
+      'Soro fisiológico resolve boa parte antes de aspirar.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Aspirador manual com filtro lavável e pontas macias.', pontos: ['Limpa bem e desmonta inteiro', 'Filtro dura anos'], busca: 'aspirador nasal manual filtro lavável' },
+      bom: { resumo: 'Aspirador manual simples.', pontos: ['Barato e eficaz', 'Higienize depois de cada uso'], busca: 'aspirador nasal bebê' },
+      barato: { resumo: 'Seringa de 10 ml sem agulha com soro fisiológico.', pontos: ['Custo de poucos reais', 'A técnica é que faz a diferença'], busca: 'seringa 10ml soro fisiológico bebê' },
+    },
+  },
+  {
+    id: 'unhas', nome: 'Kit de unhas',
+    chaves: ['unhas'],
+    criterios: [
+      'Tesourinha de ponta arredondada ou cortador próprio para bebê.',
+      'Lixa macia para acabar de aparar.',
+      'Corte com o bebê dormindo: a unha do recém-nascido é fina e gruda na pele.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Tesourinha de ponta arredondada mais lixa macia.', pontos: ['Mais controle que o cortador', 'A lixa evita canto vivo'], busca: 'tesourinha unha bebê ponta arredondada' },
+      bom: { resumo: 'Cortador de unha infantil com lixa.', pontos: ['Rápido', 'Cuidado com o cantinho'], busca: 'cortador de unha bebê' },
+      barato: { resumo: 'Tesourinha simples de farmácia.', pontos: ['Funciona igual', 'Confira a ponta arredondada'], busca: 'tesoura unha bebê' },
+    },
+  },
+  {
+    id: 'sling', nome: 'Sling ou canguru',
+    chaves: ['sling', 'canguru'],
+    criterios: [
+      'Posição ergonômica: joelhos acima do quadril, pernas em M.',
+      'Tecido firme e costura reforçada.',
+      'Ajuste que sirva nos dois adultos.',
+      'Nada de canguru de pernas penduradas: força o quadril do bebê.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Canguru ergonômico com apoio de coxa e ajuste para dois adultos.', pontos: ['Coloca e tira sozinho', 'Peso dividido nos dois ombros'], busca: 'canguru ergonômico bebê apoio de pernas' },
+      bom: { resumo: 'Sling de argola de algodão.', pontos: ['Simples e barato', 'Exige aprender a ajustar'], busca: 'sling de argola algodão' },
+      barato: { resumo: 'Faixa de tecido (sling de amarrar).', pontos: ['Custa pouco', 'Precisa de prática para amarrar'], busca: 'sling de tecido bebê' },
+    },
+    atencao: 'Siga as instruções de posicionamento: rosto do bebê sempre visível e livre para respirar.',
+  },
+  {
+    id: 'bolsamaternidade', nome: 'Bolsa maternidade',
+    chaves: ['bolsa maternidade'],
+    criterios: [
+      'Mochila ou bolsa com alças que encaixam no carrinho.',
+      'Divisórias e bolso térmico.',
+      'Tecido lavável: vai no chão da maternidade.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Mochila com divisórias, bolso térmico e alça de carrinho.', pontos: ['Mãos livres na saída da maternidade', 'Cada coisa no seu lugar'], busca: 'bolsa maternidade mochila bolso térmico' },
+      bom: { resumo: 'Bolsa maternidade com divisórias.', pontos: ['Bom preço', 'Sem bolso térmico próprio'], busca: 'bolsa maternidade' },
+      barato: { resumo: 'Mochila comum grande com organizadores dentro.', pontos: ['Custa menos', 'Você monta as divisórias'], busca: 'mochila grande organizador' },
+    },
+  },
+  {
+    id: 'tapete', nome: 'Tapete de atividades',
+    chaves: ['tapete'],
+    criterios: [
+      'Acolchoado e lavável.',
+      'Alto contraste (preto e branco) prende mais a atenção no começo.',
+      'Arco removível: o tapete dura mais que o arco.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Tapete acolchoado lavável com arco removível.', pontos: ['Protege a cabeça nas viradas', 'Arco sai quando o bebê cresce'], busca: 'tapete atividades bebê acolchoado arco' },
+      bom: { resumo: 'Tapete acolchoado simples e móbile separado.', pontos: ['Mesmo efeito', 'Compra em duas etapas'], busca: 'tapete atividades bebê' },
+      barato: { resumo: 'Manta acolchoada grande no chão.', pontos: ['Praticamente de graça', 'Sem arco'], busca: 'manta acolchoada bebê' },
+    },
+    economize: ['Tapete com som e luzes: estimula mais o brinquedo que o bebê.'],
+  },
+  {
+    id: 'mobile', nome: 'Móbile',
+    chaves: ['mobile'],
+    criterios: [
+      'Fixação firme e cordão curto, fora do alcance das mãos.',
+      'Sem peça solta que possa se soltar.',
+      'Contraste forte ajuda nos primeiros meses.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Móbile com suporte firme, cordão curto e peças presas.', pontos: ['Seguro quando o bebê começa a puxar', 'Alto contraste'], busca: 'móbile berço alto contraste seguro' },
+      bom: { resumo: 'Móbile de berço simples com suporte.', pontos: ['Confira a fixação', 'Retire quando o bebê sentar'], busca: 'móbile berço' },
+      barato: { resumo: 'Cartões de alto contraste presos na grade.', pontos: ['Custa quase nada', 'Troca de figura quando quiser'], busca: 'cartões alto contraste bebê' },
+    },
+    atencao: 'Retire o móbile assim que o bebê começar a alcançar e puxar.',
+  },
+  {
+    id: 'toalha', nome: 'Toalha com capuz',
+    chaves: ['toalha'],
+    criterios: [
+      'Algodão felpudo, tamanho grande (a partir de 80 x 80 cm).',
+      'Capuz que cubra a cabeça sem apertar.',
+      'Três unidades: banho é todo dia e a lavagem demora.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Três toalhas grandes de algodão felpudo com capuz.', pontos: ['Cobre o bebê inteiro', 'Absorve rápido'], busca: 'toalha banho bebê com capuz grande algodão' },
+      bom: { resumo: 'Duas ou três toalhas com capuz de algodão.', pontos: ['Bom preço', 'Confira o tamanho'], busca: 'toalha com capuz bebê' },
+      barato: { resumo: 'Toalha-fralda grande de algodão.', pontos: ['Barata e leve', 'Menos absorção'], busca: 'toalha fralda bebê' },
+    },
+  },
+  {
+    id: 'sacodormir', nome: 'Saco de dormir',
+    chaves: ['saco de dormir'],
+    criterios: [
+      'Substitui cobertor solto, que é risco para o bebê.',
+      'Zíper com protetor no queixo e sem capuz.',
+      'No Rio, TOG 1,0 a 1,5 resolve; TOG 2,5 só com ar-condicionado forte.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Dois sacos de dormir de TOG 1,0 a 1,5, com zíper protegido.', pontos: ['Um no corpo, outro na lavagem', 'Sem risco de cobrir o rosto'], busca: 'saco de dormir bebê tog 1.0' },
+      bom: { resumo: 'Um saco de dormir de algodão leve.', pontos: ['Resolve a noite', 'Lave à mão para durar'], busca: 'saco de dormir bebê algodão' },
+      barato: { resumo: 'Manta leve bem presa sob o colchão, com supervisão.', pontos: ['Custa pouco', 'Só com alguém olhando'], busca: 'manta leve bebê' },
+    },
+    atencao: 'Nada solto no berço: saco de dormir existe para substituir cobertor.',
+  },
+  {
+    id: 'lixeira', nome: 'Lixeira para fraldas',
+    chaves: ['lixeira'],
+    criterios: [
+      'Tampa que veda de verdade (o cheiro é o problema, não o lixo).',
+      'Pedal ou abertura com uma mão, com o bebê na outra.',
+      'Refil só se for fácil de achar depois.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Lixeira com tampa vedada, pedal e refil fácil de achar.', pontos: ['Segura o cheiro por dias', 'Abre sem usar as mãos'], busca: 'lixeira fraldas com tampa vedada pedal' },
+      bom: { resumo: 'Lixeira com tampa e saco comum.', pontos: ['Bem mais barata', 'Troque o saco todo dia'], busca: 'lixeira fraldas tampa' },
+      barato: { resumo: 'Lixeira comum com tampa, forrada com saquinho.', pontos: ['Custo mínimo', 'Sem vedação: tire o lixo diariamente'], busca: 'lixeira com tampa 12 litros' },
+    },
+  },
+  {
+    id: 'sabonete', nome: 'Sabonete e shampoo',
+    chaves: ['sabonete', 'shampoo'],
+    criterios: [
+      'Líquido, suave, sem perfume forte e com pH neutro.',
+      'Frasco com pump: uma mão só.',
+      'Pouco produto: o banho do recém-nascido usa quase nada.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Sabonete líquido e shampoo 2 em 1 hipoalergênico, sem perfume.', pontos: ['Menos irritação', 'Pump facilita o banho'], busca: 'sabonete líquido bebê hipoalergênico sem perfume' },
+      bom: { resumo: '2 em 1 infantil de marca conhecida.', pontos: ['Um frasco só', 'Bom preço'], busca: 'shampoo sabonete 2 em 1 bebê' },
+      barato: { resumo: 'Sabonete de glicerina neutro.', pontos: ['Barato e suave', 'Sem cheiro'], busca: 'sabonete glicerina neutro' },
+    },
+  },
+  {
+    id: 'protetor', nome: 'Protetor impermeável',
+    chaves: ['protetor impermeavel'],
+    criterios: [
+      'Impermeável em baixo e toalha em cima.',
+      'Elástico nas pontas, do tamanho exato do colchão.',
+      'Duas unidades para trocar na madrugada.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Dois protetores com elástico e face de toalha.', pontos: ['Um no colchão, outro lavando', 'Não faz barulho'], busca: 'protetor impermeável colchão berço toalha' },
+      bom: { resumo: 'Um protetor impermeável com elástico.', pontos: ['Resolve a maioria das noites', 'Confira a medida'], busca: 'protetor impermeável colchão berço' },
+      barato: { resumo: 'Plástico próprio para colchão sob o lençol.', pontos: ['Muito barato', 'Faz barulho e abafa'], busca: 'protetor plástico colchão berço' },
+    },
+  },
+  {
+    id: 'lencol', nome: 'Lençol com elástico',
+    chaves: ['lencol'],
+    criterios: [
+      'Elástico em toda a volta e medida exata do colchão.',
+      'Algodão: respira melhor que poliéster.',
+      'Três unidades para trocar sem pressa de lavar.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Três lençóis de algodão com elástico em toda a volta.', pontos: ['Não solta com o bebê mexendo', 'Algodão respira'], busca: 'lençol com elástico berço algodão' },
+      bom: { resumo: 'Dois lençóis com elástico, algodão ou mistura.', pontos: ['Bom preço', 'Confira a medida'], busca: 'lençol com elástico berço' },
+      barato: { resumo: 'Lençol avulso com elástico, cor neutra.', pontos: ['Barato', 'Compre dois e lave junto'], busca: 'lençol berço elástico' },
+    },
+  },
+];
+
+/* Guias por categoria: entram quando o item não tem guia próprio. */
+const GUIAS_CATEGORIA = {
+  'Roupas e acessórios': {
+    id: 'cat-roupas', nome: 'Roupas do bebê',
+    criterios: [
+      'Algodão 100% e costura interna lisa.',
+      'Abertura frontal (kimono) facilita vestir recém-nascido.',
+      'Poucas peças de RN: o bebê cresce em semanas.',
+      'Botão ou zíper com proteção para não encostar na pele.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Algodão 100% com abertura frontal e costura plana.', pontos: ['Veste sem passar pela cabeça', 'Não marca a pele'], busca: 'body algodão abertura frontal recém-nascido' },
+      bom: { resumo: 'Algodão com botões laterais.', pontos: ['Bom preço em kit', 'Confira a costura interna'], busca: 'kit body bebê algodão' },
+      barato: { resumo: 'Algodão simples, em kits maiores.', pontos: ['Mais peças, menos variedade', 'Lave antes do uso'], busca: 'kit roupas bebê recém-nascido' },
+    },
+    economize: ['Roupas de marcas de grife: o bebê usa por poucas semanas.', 'Sapatinho antes de andar.'],
+  },
+  'Fraldas e higiene': {
+    id: 'cat-higiene', nome: 'Higiene do bebê',
+    criterios: [
+      'Sem perfume e sem álcool nos produtos de pele.',
+      'Tudo que encosta na pele precisa poder ser lavado.',
+      'Compre pouco e reponha: produto de higiene vence.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Linha sem perfume, com pump e embalagem que fecha bem.', pontos: ['Menos irritação', 'Rende mais'], busca: 'kit higiene bebê sem perfume' },
+      bom: { resumo: 'Itens avulsos de marca conhecida.', pontos: ['Compra só o que falta', 'Bom preço'], busca: 'higiene bebê recém-nascido' },
+      barato: { resumo: 'Versão genérica de farmácia com a mesma composição.', pontos: ['Mesma função', 'Leia o rótulo'], busca: 'higiene bebê econômico' },
+    },
+  },
+  'Banho': {
+    id: 'cat-banho', nome: 'Banho do bebê',
+    criterios: [
+      'Tudo de algodão e macio.',
+      'Água morna, por volta de 37 °C, medida com termômetro.',
+      'Nunca deixe o bebê sozinho na banheira.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Toalhas grandes de algodão e produtos sem perfume.', pontos: ['Cobre o bebê ao sair', 'Menos irritação'], busca: 'kit banho bebê algodão' },
+      bom: { resumo: 'Toalhas de algodão e sabonete neutro.', pontos: ['Bom preço', 'Essencial coberto'], busca: 'toalha bebê banho' },
+      barato: { resumo: 'Toalha-fralda grande e sabonete de glicerina.', pontos: ['Barato', 'Menos absorção'], busca: 'toalha fralda bebê' },
+    },
+  },
+  'Amamentação e alimentação': {
+    id: 'cat-amamentacao', nome: 'Amamentação',
+    criterios: [
+      'Priorize o que ajuda a pega e o conforto da mãe.',
+      'Esterilização: tudo que entra na boca precisa aguentar água fervente.',
+      'Bomba e estoque de leite podem esperar a necessidade aparecer.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Almofada firme, sutiãs sem aro e duas mamadeiras de vidro de reserva.', pontos: ['Conforto nas mamadas longas', 'Vidro esteriliza fácil'], busca: 'kit amamentação almofada sutiã' },
+      bom: { resumo: 'Almofada com capa lavável e sutiãs de algodão.', pontos: ['Essencial coberto', 'Bom preço'], busca: 'almofada amamentação sutiã' },
+      barato: { resumo: 'Travesseiro comum e tops de amamentação.', pontos: ['Custo baixo', 'Menos sustentação'], busca: 'top amamentação' },
+    },
+  },
+  'Passeio e transporte': {
+    id: 'cat-passeio', nome: 'Passeio',
+    criterios: [
+      'Certificação do Inmetro em carrinho e bebê-conforto.',
+      'Reclínio total para recém-nascido.',
+      'Confira a altura da alça e o peso do conjunto.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Conjunto certificado, reclínio total e capa de chuva.', pontos: ['Sai de casa com qualquer tempo', 'Manobra fácil'], busca: 'carrinho bebê certificado inmetro capa de chuva' },
+      bom: { resumo: 'Carrinho certificado com reclínio total.', pontos: ['Essencial coberto', 'Sem acessórios'], busca: 'carrinho bebê reclinável total' },
+      barato: { resumo: 'Carrinho certificado usado, em bom estado.', pontos: ['Metade do preço', 'Confira estrutura e tecido'], busca: 'carrinho bebê usado' },
+    },
+  },
+  'Saúde e primeiros cuidados': {
+    id: 'cat-saude', nome: 'Primeiros cuidados',
+    criterios: [
+      'Termômetro digital é o item que mais se usa.',
+      'Documentos e exames organizados em uma pasta só.',
+      'Compre o básico: o resto vem com a orientação do pediatra.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Termômetro digital, aspirador com filtro e pasta organizada.', pontos: ['Pronto para a primeira febre', 'Documentos à mão'], busca: 'kit primeiros cuidados bebê' },
+      bom: { resumo: 'Termômetro digital e pasta de documentos.', pontos: ['Essencial coberto', 'Bom preço'], busca: 'termômetro digital pasta documentos' },
+      barato: { resumo: 'Termômetro digital básico.', pontos: ['Todos medem igual', 'Comece por ele'], busca: 'termômetro digital' },
+    },
+  },
+  'Estimulação e desenvolvimento': {
+    id: 'cat-estimulo', nome: 'Estimulação',
+    criterios: [
+      'Alto contraste nos primeiros meses.',
+      'Nada de tela antes dos 2 anos.',
+      'Menos brinquedo e mais tempo de chão.',
+    ],
+    niveis: {
+      ideal: { resumo: 'Tapete acolchoado, cartões de alto contraste e móbile seguro.', pontos: ['Tudo lavável', 'Cresce com o bebê'], busca: 'tapete atividades cartões alto contraste' },
+      bom: { resumo: 'Tapete e um brinquedo sensorial.', pontos: ['Bom preço', 'Suficiente para os primeiros meses'], busca: 'brinquedo sensorial bebê' },
+      barato: { resumo: 'Manta no chão e objetos de casa seguros.', pontos: ['Custo zero', 'Sempre com supervisão'], busca: 'manta acolchoada bebê' },
+    },
+  },
+};
+
+const _ordenados = [...GUIAS].sort((a, b) => Math.max(...b.chaves.map((k) => k.length)) - Math.max(...a.chaves.map((k) => k.length)));
+
+function guiaDoItem(item) {
+  const nome = norm(`${item?.base || ''} ${item?.name || ''}`);
+  if (nome.trim()) {
+    for (const g of _ordenados) {
+      if (g.chaves.some((k) => nome.includes(k))) return g;
+    }
+  }
+  return GUIAS_CATEGORIA[item?.category] || null;
+}
+
+function termoBusca(guia, nivelId, item) {
+  const nivel = guia?.niveis?.[nivelId];
+  if (nivel?.busca) return nivel.busca;
+  if (guia?.niveis?.bom?.busca) return guia.niveis.bom.busca;
+  return `${item?.name || ''} ${item?.size || ''}`.trim();
+}
+
+return { NIVEIS, LOJAS_BUSCA, GUIAS, guiaDoItem, linkBusca, termoBusca };
+})();
+
 __m['js/views/enxoval.js'] = (function () {
 const { formatBRL, parseBRLToCents, formatDateBR, isDiaperItem, getItemQuantities, getOfferMetrics, canSelectOfferForBudget, getItemEstimate, computeBudget, enxovalProgress, candidateSummary, todayLocalISO } = __m['js/calculations.js'];
 const { recognizeStoreFromUrl, SUPPORTED_STORES } = __m['js/storeMatcher.js'];
 const { escapeHtml: esc, openModal, confirmAction, toast } = __m['js/components.js'];
 const { icon } = __m['js/icons.js'];
 const { generateId, seedEnxovalItems, ENXOVAL_CATEGORIES } = __m['js/state.js'];
+const { NIVEIS, LOJAS_BUSCA, guiaDoItem, linkBusca, termoBusca } = __m['js/guiaEnxoval.js'];
 
 
 
@@ -7881,6 +8473,7 @@ function renderEnxovalView(root, ctx) {
       </div>
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="btn-cats">${icon('tag')} Categorias</button>
+        <button type="button" class="btn btn-secondary" id="btn-busca">${icon('search')} Buscar ofertas</button>
         <button type="button" class="btn btn-secondary" id="btn-link">${icon('link')} Oferta por link</button>
         <button type="button" class="btn btn-primary" id="btn-new">${icon('plus')} Item</button>
       </div>
@@ -7998,6 +8591,7 @@ function renderEnxovalView(root, ctx) {
   };
   root.querySelector('#btn-new').onclick = () => openItemModal(ctx, null, selectedFilters[0]?.rules?.category || '');
   root.querySelector('#btn-link').onclick = () => openLinkModal(ctx);
+  root.querySelector('#btn-busca').onclick = () => openBuscaOfertas(ctx);
   root.querySelector('#btn-cats').onclick = () => { showCategories = !showCategories; renderEnxovalView(root, ctx); };
   root.querySelector('#btn-cap').onclick = () => openCapModal(ctx);
   root.querySelector('#btn-seed-top')?.addEventListener('click', () => {
@@ -8094,6 +8688,7 @@ function drawCards(container, ctx, items) {
               <button type="button" class="btn btn-secondary btn-sm" style="flex:1" data-gift-one="${esc(item.id)}">${icon('sparkle')} Ganhei</button>
             </div>
             <div class="hstack" style="margin-top:-.15rem">
+              <button type="button" class="btn btn-ghost btn-sm" data-busca="${esc(item.id)}">${icon('search')} Buscar</button>
               <button type="button" class="btn btn-ghost btn-sm" data-offers="${esc(item.id)}">${icon('star')} Candidatos${item.offers.length ? ` (${item.offers.length})` : ''}</button>
               <span class="right hstack" style="gap:.1rem">
                 <button type="button" class="icon-btn" data-edit-item="${esc(item.id)}" aria-label="Editar ${esc(item.name)}">${icon('edit')}</button>
@@ -8214,6 +8809,12 @@ function bindItemActions(container, ctx) {
       if (item) openOffersModal(ctx, item);
     };
   });
+  container.querySelectorAll('[data-busca]').forEach((b) => {
+    b.onclick = () => {
+      const item = ctx.state.enxovalItems.find((i) => i.id === b.dataset.busca);
+      if (item) openItemBusca(ctx, item);
+    };
+  });
   container.querySelectorAll('[data-edit-item]').forEach((b) => {
     b.onclick = () => {
       const item = ctx.state.enxovalItems.find((i) => i.id === b.dataset.editItem);
@@ -8268,6 +8869,7 @@ function openItemQuick(ctx, item) {
     <div class="hstack">
       <button type="button" class="btn btn-ghost btn-sm" id="q-plan">Quantidade planejada</button>
       <button type="button" class="btn btn-ghost btn-sm" id="q-edit">Editar item</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="q-busca">${icon('search')} Buscar</button>
       <button type="button" class="btn btn-ghost btn-sm" id="q-offers">Candidatos (${item.offers.length})</button>
       <button type="button" class="btn btn-ghost btn-sm" id="q-del" style="color:var(--danger)">Excluir</button>
     </div>
@@ -8300,6 +8902,7 @@ function openItemQuick(ctx, item) {
       const ok = ctx.updateState((s) => { s.enxovalItems = s.enxovalItems.filter((i) => i.id !== item.id); });
       if (ok) toast('Item excluído', { label: 'Desfazer', run: () => ctx.updateState((s) => s.enxovalItems.splice(idx, 0, item)) });
     };
+    body.querySelector('#q-busca').onclick = () => { close(); openItemBusca(ctx, item); };
     body.querySelector('#q-offers').onclick = () => { close(); openOffersModal(ctx, item); };
   });
 }
@@ -8522,6 +9125,196 @@ function openCapModal(ctx) {
   });
 }
 
+/* --------------------------- guia e busca de ofertas --------------------------- */
+
+const normBusca = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function dataCurta(iso) {
+  const s = String(iso || '');
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return '';
+  return `${s.slice(8, 10)}/${s.slice(5, 7)}`;
+}
+
+function nivelBadge(tier) {
+  const n = NIVEIS.find((x) => x.id === tier);
+  return n ? `<span class="badge ${n.badge}">${n.nome}</span>` : '';
+}
+
+function guiaHtml(guia) {
+  if (!guia) return '';
+  const economize = (guia.economize || []).map((e) => esc(e)).join(' ');
+  return `<details class="fold"><summary>Critérios, o que não pagar e cuidados <span class="fold-chev">›</span></summary>
+    <div class="fold-body">
+      <ul class="guia-pontos">${guia.criterios.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${economize ? `<p class="help-text"><strong>Não vale pagar por:</strong> ${economize}</p>` : ''}
+      ${guia.atencao ? `<p class="guia-alerta">${esc(guia.atencao)}</p>` : ''}
+    </div>
+  </details>`;
+}
+
+function openItemBusca(ctx, item, nivelId = 'bom') {
+  const guia = guiaDoItem(item);
+  const nivel = NIVEIS.find((n) => n.id === nivelId) || NIVEIS[1];
+  const dados = guia && guia.niveis ? guia.niveis[nivel.id] : null;
+  const termo = termoBusca(guia, nivel.id, item);
+  const sum = candidateSummary(item);
+
+  openModal(`Buscar — ${item.name}`, `<div class="stack">
+    <p class="help-text">${guia && !String(guia.id).startsWith('cat-') ? `Guia do item: <strong>${esc(guia.nome)}</strong>.` : guia ? `Guia geral de <strong>${esc(guia.nome)}</strong>.` : 'Este item ainda não tem guia: a busca vai pelo nome dele.'} O app não consulta preço sozinho: ele abre a busca na loja e guarda a oferta que você registrar.</p>
+    <div class="segmented" role="group" aria-label="Nível de recomendação">
+      ${NIVEIS.map((n) => `<button type="button" data-nivel="${n.id}" class="${n.id === nivel.id ? 'active' : ''}">${n.nome}</button>`).join('')}
+    </div>
+    <div class="guia-nivel">
+      <p class="guia-dica">${esc(nivel.dica)}</p>
+      ${dados ? `<p class="guia-resumo">${esc(dados.resumo)}</p>
+        <ul class="guia-pontos">${dados.pontos.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="help-text">Sem descrição por nível para este item.</p>'}
+      ${guiaHtml(guia)}
+    </div>
+    <div class="form-field">
+      <label for="bs-q">Buscar por</label>
+      <input id="bs-q" type="text" value="${esc(termo)}" autocomplete="off">
+    </div>
+    <div class="chip-row" id="bs-lojas"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary btn-sm" id="bs-reg">${icon('plus')} Registrar oferta</button>
+      ${sum.count ? `<button type="button" class="btn btn-secondary btn-sm" id="bs-ver">Ver ${sum.count} oferta${sum.count === 1 ? '' : 's'} registrada${sum.count === 1 ? '' : 's'}</button>` : ''}
+    </div>
+  </div>`, (body, close) => {
+    const desenhaLojas = () => {
+      const q = body.querySelector('#bs-q').value.trim() || item.name;
+      body.querySelector('#bs-lojas').innerHTML = LOJAS_BUSCA
+        .map((l) => `<a class="chip" href="${esc(linkBusca(l.id, q))}" target="_blank" rel="noopener noreferrer">${esc(l.nome)} ↗</a>`)
+        .join('');
+    };
+    desenhaLojas();
+    body.querySelector('#bs-q').oninput = desenhaLojas;
+    body.querySelectorAll('[data-nivel]').forEach((b) => {
+      b.onclick = () => { close(); openItemBusca(ctx, item, b.dataset.nivel); };
+    });
+    body.querySelector('#bs-reg').onclick = () => {
+      close();
+      openOfferModal(ctx, item, { tier: nivel.id });
+    };
+    body.querySelector('#bs-ver')?.addEventListener('click', () => { close(); openOffersModal(ctx, item); });
+  });
+}
+
+function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12) {
+  const state = liveState(ctx);
+  const items = state.enxovalItems || [];
+  const ordemCat = new Map((state.enxovalCategories || []).map((c, idx) => [c, idx]));
+  const peso = (i) => (i.priority === 'Antes do parto' ? 0 : 1);
+  const pendentes = items
+    .filter((i) => getItemQuantities(i).missingQty > 0)
+    .sort((a, b) => peso(a) - peso(b)
+      || (ordemCat.has(a.category) ? ordemCat.get(a.category) : 99) - (ordemCat.has(b.category) ? ordemCat.get(b.category) : 99)
+      || String(a.name).localeCompare(String(b.name)));
+  const ofertas = [];
+  for (const i of items) for (const o of i.offers || []) ofertas.push({ item: i, o });
+  ofertas.sort((a, b) => String(b.o.seenAt || '').localeCompare(String(a.o.seenAt || '')));
+
+  const linhaItem = (item) => {
+    const sum = candidateSummary(item);
+    const guia = guiaDoItem(item);
+    const resumo = sum.cheapestCents !== null
+      ? `mais barato <strong>${formatBRL(sum.cheapestCents)}</strong>${sum.count > 1 ? ` · ${sum.count} ofertas` : ''}`
+      : sum.count
+        ? `${sum.count} oferta${sum.count === 1 ? '' : 's'} sem preço completo`
+        : '<span style="color:var(--clay)">sem oferta registrada</span>';
+    return `<div class="list-item">
+      <div class="li-main">
+        <div>
+          <strong>${esc(item.name)}</strong>${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}
+          <p class="help-text" style="margin:0">${resumo}${guia && !String(guia.id).startsWith('cat-') ? ` · guia: ${esc(guia.nome)}` : ''}</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary btn-sm" data-busca-item="${esc(item.id)}">${icon('search')} Buscar</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-reg-item="${esc(item.id)}">+ oferta</button>
+      </div>
+    </div>`;
+  };
+
+  const linhaOferta = ({ item, o }) => {
+    const m = getOfferMetrics(o);
+    const total = m.comparable ? formatBRL(m.totalWithShippingCents) : o.packagePriceCents !== null ? formatBRL(o.packagePriceCents) : '—';
+    const unidade = isDiaperItem(item) && m.comparable ? ` · ${formatBRL(Math.round(m.unitPriceRawCents))}/un.` : '';
+    return `<div class="list-item">
+      <div class="li-main">
+        <div>
+          <strong>${esc(o2name(o))}</strong> ${nivelBadge(o.tier)}
+          <p class="help-text" style="margin:0">${esc(item.name)}${item.size ? ` · ${esc(item.size)}` : ''} · ${esc(o.store || 'loja não informada')} · ${total}${unidade}${o.seenAt ? ` · vista em ${dataCurta(o.seenAt)}` : ''}</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        ${productLink(o.url, 'Anúncio')}
+        <button type="button" class="btn btn-ghost btn-sm" data-edit-reg="${esc(item.id)}|${esc(o.id)}" aria-label="Editar oferta">${icon('edit')}</button>
+      </div>
+    </div>`;
+  };
+
+  openModal('Busca de ofertas', `<div class="stack">
+    <div class="segmented" role="group" aria-label="O que mostrar">
+      <button type="button" data-aba="comprar" class="${aba === 'comprar' ? 'active' : ''}">Para comprar (${pendentes.length})</button>
+      <button type="button" data-aba="registradas" class="${aba === 'registradas' ? 'active' : ''}">Registradas (${ofertas.length})</button>
+    </div>
+    <input type="search" id="bo-q" placeholder="Filtrar por item ou loja" value="${esc(filtro)}" aria-label="Filtrar">
+    <div id="bo-lista"></div>
+  </div>`, (body, close) => {
+    const lista = body.querySelector('#bo-lista');
+    let mostra = limite;
+
+    const desenha = () => {
+      const q = normBusca(body.querySelector('#bo-q').value);
+      if (aba === 'comprar') {
+        const filtrados = q ? pendentes.filter((i) => normBusca(`${i.name} ${i.category} ${i.size}`).includes(q)) : pendentes;
+        const grupos = new Map();
+        for (const item of filtrados.slice(0, mostra)) {
+          if (!grupos.has(item.category)) grupos.set(item.category, []);
+          grupos.get(item.category).push(item);
+        }
+        lista.innerHTML = `<p class="help-text">Itens que ainda faltam, por categoria. “Buscar” abre o guia e as lojas; registre o que encontrar para comparar.</p>
+          ${filtrados.length ? [...grupos.entries()].map(([cat, list]) => `<div class="divider-label"><span class="cat-dot" style="background:${tone(cat)}"></span> ${esc(cat)} · ${list.length}</div>${list.map(linhaItem).join('')}`).join('') : '<p class="help-text">Nada pendente com esse filtro.</p>'}
+          ${filtrados.length > mostra ? `<button type="button" class="btn btn-ghost btn-sm" data-mais="1">Mostrar mais ${filtrados.length - mostra}</button>` : ''}`;
+      } else {
+        const filtrados = q ? ofertas.filter((r) => normBusca(`${r.item.name} ${r.o.name} ${r.o.store}`).includes(q)) : ofertas;
+        lista.innerHTML = `<p class="help-text">Todas as ofertas registradas, da mais recente para a mais antiga.</p>
+          ${filtrados.length ? filtrados.slice(0, mostra).map(linhaOferta).join('') : '<p class="help-text">Nenhuma oferta registrada ainda.</p>'}
+          ${filtrados.length > mostra ? `<button type="button" class="btn btn-ghost btn-sm" data-mais="1">Mostrar mais ${filtrados.length - mostra}</button>` : ''}`;
+      }
+    };
+
+    body.querySelector('#bo-q').oninput = desenha;
+    body.querySelectorAll('[data-aba]').forEach((b) => {
+      b.onclick = () => { const filtroAtual = body.querySelector('#bo-q').value; close(); openBuscaOfertas(ctx, b.dataset.aba, filtroAtual, limite); };
+    });
+    lista.addEventListener('click', (e) => {
+      const mais = e.target.closest('[data-mais]');
+      if (mais) { mostra += 20; desenha(); return; }
+      const busca = e.target.closest('[data-busca-item]');
+      if (busca) {
+        const item = liveItem(ctx, busca.dataset.buscaItem);
+        if (item) { close(); openItemBusca(ctx, item); }
+        return;
+      }
+      const reg = e.target.closest('[data-reg-item]');
+      if (reg) {
+        const item = liveItem(ctx, reg.dataset.regItem);
+        if (item) { close(); openOfferModal(ctx, item, null); }
+        return;
+      }
+      const edit = e.target.closest('[data-edit-reg]');
+      if (edit) {
+        const [itemId, offId] = edit.dataset.editReg.split('|');
+        const item = liveItem(ctx, itemId);
+        const oferta = item && (item.offers || []).find((o) => o.id === offId);
+        if (item && oferta) { close(); openOfferModal(ctx, item, oferta); }
+      }
+    });
+    desenha();
+  });
+}
+
 /* ----------------------------- ofertas ----------------------------- */
 
 function openLinkModal(ctx) {
@@ -8572,7 +9365,7 @@ function openOffersModal(ctx, item) {
       <div class="cand-head">
         <div style="min-width:0;flex:1">
           <p class="cand-title">${esc(o2name(o))}</p>
-          <p class="cand-store">${esc(o.store || 'Loja não informada')}${Number.isInteger(o.unitsPerPackage) && o.unitsPerPackage > 1 ? ` · ${o.unitsPerPackage} un.` : ''}${isDiaperItem(item) && o.diaperSize ? ` · ${esc(o.diaperSize)}` : ''}</p>
+          <p class="cand-store">${esc(o.store || 'Loja não informada')}${Number.isInteger(o.unitsPerPackage) && o.unitsPerPackage > 1 ? ` · ${o.unitsPerPackage} un.` : ''}${isDiaperItem(item) && o.diaperSize ? ` · ${esc(o.diaperSize)}` : ''}${o.seenAt ? ` · vista em ${dataCurta(o.seenAt)}` : ''}</p>
         </div>
         <button type="button" class="icon-btn cand-fav ${o.favorite ? 'on' : ''}" data-fav="${esc(o.id)}" aria-pressed="${o.favorite ? 'true' : 'false'}" aria-label="Favoritar ${esc(o2name(o))}">${icon('star')}</button>
       </div>
@@ -8583,6 +9376,7 @@ function openOffersModal(ctx, item) {
         ${isCheapest ? '<span class="badge badge-ok">mais barato</span>' : ''}
         ${o.favorite ? '<span class="badge badge-gold">favorito</span>' : ''}
         ${isChosen ? '<span class="badge">no orçamento</span>' : ''}
+        ${o.tier ? nivelBadge(o.tier) : ''}
         ${check.ok ? '' : `<span class="badge badge-warn">${esc(check.reason)}</span>`}
       </div>
       <div class="cand-actions">
@@ -8607,6 +9401,7 @@ function openOffersModal(ctx, item) {
     <div class="btn-row">
       <button type="button" class="btn btn-primary btn-sm" id="off-new">${icon('plus')} Candidato</button>
       <button type="button" class="btn btn-secondary btn-sm" id="off-link">${icon('link')} Por link</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="off-busca">${icon('search')} Buscar</button>
       ${item.selectedOfferId ? '<button type="button" class="btn btn-ghost btn-sm" id="off-clear">Tirar do orçamento</button>' : ''}
     </div>
     ${(item.offers || []).length
@@ -8616,6 +9411,7 @@ function openOffersModal(ctx, item) {
   </div>`, (body, close) => {
     body.querySelector('#off-new').onclick = () => openOfferModal(ctx, item, null);
     body.querySelector('#off-link').onclick = () => { close(); openLinkModal(ctx); };
+    body.querySelector('#off-busca').onclick = () => { close(); openItemBusca(ctx, item); };
     body.querySelector('#off-clear')?.addEventListener('click', () => {
       if (ctx.updateState((s) => { const t = s.enxovalItems.find((x) => x.id === item.id); if (t) t.selectedOfferId = null; })) refresh();
     });
@@ -8674,6 +9470,10 @@ function openOfferModal(ctx, item, preset) {
       <div class="form-field"><label for="of-units">Unidades no pacote</label><input id="of-units" type="number" min="1" step="1" value="${o.unitsPerPackage || ''}" placeholder="1"></div>
       <div class="form-field"><label for="of-ship">Frete (R$; 0 = grátis)</label><input id="of-ship" type="text" value="${esc(money(o.shippingCents))}"></div>
       ${diaper ? `<div class="form-field"><label for="of-size">Tamanho da fralda</label><input id="of-size" type="text" value="${esc(o.diaperSize || '')}" placeholder="RN, P, M"></div>` : ''}
+      <div class="form-field"><label for="of-tier">Nível</label><select id="of-tier">
+        <option value="" ${o.tier ? '' : 'selected'}>Sem nível</option>
+        ${NIVEIS.map((n) => `<option value="${n.id}" ${o.tier === n.id ? 'selected' : ''}>${n.nome}</option>`).join('')}
+      </select></div>
       <div class="form-field"><label for="of-note">Nota</label><input id="of-note" type="text" maxlength="200" value="${esc(o.note || '')}" placeholder="ex.: lindo, mas caro"></div>
     </div>
     ${diaper ? `<label class="hstack" style="font-size:.82rem"><input type="checkbox" id="of-conf" ${o.reviewConfirmed ? 'checked' : ''}> Confirmei tamanho, unidades, preço e frete no anúncio.</label>` : ''}
@@ -8706,6 +9506,8 @@ function openOfferModal(ctx, item, preset) {
         note: body.querySelector('#of-note').value.trim().slice(0, 200),
         favorite: body.querySelector('#of-fav').checked,
         reviewConfirmed: diaper ? body.querySelector('#of-conf').checked : true,
+        tier: body.querySelector('#of-tier').value || '',
+        seenAt: existing?.seenAt || new Date().toISOString(),
       };
       const ok = ctx.updateState((s) => {
         const t = s.enxovalItems.find((x) => x.id === item.id);
@@ -8725,7 +9527,7 @@ function openOfferModal(ctx, item, preset) {
   });
 }
 
-return { openItemModal, openOfferModal, renderEnxovalView };
+return { openItemModal, openOfferModal, openBuscaOfertas, openItemBusca, renderEnxovalView };
 })();
 __m['js/views/bebe.js'] = (function () {
 const { todayLocalISO, formatDateBR, formatDuration, formatRelativeDay, addDaysISO, routineDaySummary, routineRangeSeries, sleepMinutesOf, lastBathDaysAgo, ROUTINE_KINDS, vaccineSummary, parseLocalDate, diaperStockSummary, DIAPER_SIZES, nowTimeHM, plural } = __m['js/calculations.js'];
@@ -9439,7 +10241,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v11.2. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v12.0. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -12954,7 +13756,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '11.2';
+const APP_VERSION = '12.0';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;
