@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- Diário do Condado · versão 12.3 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
+<!-- Diário do Condado · versão 12.4 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-IhyGdZQvG5p+2T2UQ0AOnf8CpT0EaiVCWRgluU0xozY='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-tO+TLXCc/q0GkicFMMmZasZs+izGvd25CAigWGnYyEk='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -1855,6 +1855,12 @@ html[data-theme="escuro"] .nav-btn:hover,
 html[data-theme-resolved="escuro"] .nav-btn:hover { background: rgba(255, 255, 255, .07); }
 html[data-theme="escuro"] .section-add:hover,
 html[data-theme-resolved="escuro"] .section-add:hover { background: rgba(255, 255, 255, .07); }
+html[data-theme="escuro"] .proximas,
+html[data-theme-resolved="escuro"] .proximas { border-color: #2C3D2E; }
+html[data-theme="escuro"] .prox-item-row .prox-chip.chip-buy,
+html[data-theme-resolved="escuro"] .prox-item-row .prox-chip.chip-buy { border-color: #5A4A2A; }
+html[data-theme="escuro"] .prox-item-row .prox-chip.chip-decide,
+html[data-theme-resolved="escuro"] .prox-item-row .prox-chip.chip-decide { border-color: #2F4356; }
 html[data-theme="escuro"] .chip.active,
 html[data-theme="escuro"] .cal-day[aria-pressed="true"],
 html[data-theme="escuro"] .check-box:checked,
@@ -2033,6 +2039,38 @@ a.chip { text-decoration: none; }
 .prox-row-buy { background: linear-gradient(90deg, rgba(46, 74, 51, 0.045), transparent 70%); }
 .stat-bar { display: block; height: 6px; border-radius: var(--r-pill); background: var(--line); margin-top: .45rem; overflow: hidden; }
 .stat-bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--moss-2), var(--moss)); }
+.prox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: .55rem; }
+.prox-head h3 { margin: .05rem 0 .1rem; font-size: 1.05rem; }
+.prox-head .help-text { margin: 0; }
+.prox-item-row { display: flex; align-items: center; gap: .6rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+.prox-item-row:first-of-type { border-top: none; }
+.prox-item-row .prox-rank { flex: none; width: 1.45rem; height: 1.45rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-num); font-size: .74rem; font-weight: 700; background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
+.prox-item-row .prox-main { min-width: 0; flex: 1 1 auto; }
+.prox-item-row .prox-title { font-family: var(--font-serif); font-size: .95rem; font-weight: 600; margin: 0; }
+.prox-item-row .prox-sub { margin: .12rem 0 0; font-size: .8rem; color: var(--ink-soft); }
+.prox-item-row .prox-sub strong { font-family: var(--font-num); font-size: .92rem; color: var(--ink); }
+.prox-item-row .prox-chip { display: inline-block; margin-left: .35rem; font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: .08rem .38rem; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--ink-faint); vertical-align: middle; }
+.prox-item-row .prox-chip.chip-buy { background: var(--warn-tint); color: var(--warn); border-color: #EBD7AE; }
+.prox-item-row .prox-chip.chip-decide { background: var(--sky-tint); color: var(--sky); border-color: #C9D8E6; }
+.prox-item-row .prox-actions { flex: none; display: flex; align-items: center; gap: .3rem; }
+@media (max-width: 560px) {
+  .prox-item-row { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr); column-gap: .55rem; row-gap: .4rem; align-items: start; padding: .55rem 0; }
+  .prox-item-row .prox-rank { grid-row: 1 / span 2; margin-top: .12rem; }
+  .prox-item-row .prox-main { grid-column: 2; }
+  .prox-item-row .prox-actions { grid-column: 2; justify-content: flex-end; }
+  .prox-item-row .prox-chip { margin-left: 0; }
+}
+.plan-group { margin: .7rem 0 .2rem; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--moss); }
+.plan-row { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.plan-row:first-of-type { border-top: none; }
+.plan-main { flex: 1 1 12rem; min-width: 0; }
+.plan-title { margin: 0; font-size: .9rem; font-weight: 600; }
+.plan-actions { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.plan-date { padding: .3rem .4rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font: inherit; font-size: .78rem; background: var(--surface); }
+.plan-done { display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; color: var(--ink-soft); }
+.plan-eta { color: var(--moss); font-family: var(--font-num); font-weight: 700; }
+.plan-row.is-done .plan-title { color: var(--ink-faint); text-decoration: line-through; }
+.plan-row.is-skip { opacity: .55; }
 .proximas { background: linear-gradient(180deg, var(--surface), var(--moss-tint)); border-color: #CBE0CB; }
 .prox-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); }
 .prox-row:first-of-type { border-top: none; }
@@ -2068,7 +2106,7 @@ a.chip { text-decoration: none; }
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v12.3</span>
+        <span class="app-version">v12.4</span>
       </div>
     </aside>
 
@@ -2895,6 +2933,8 @@ function createEmptyState() {
     careDays: {},
     careSettings: { waterRefMl: 2000, glucoseRefMin: null, glucoseRefMax: null },
     glucoseReadings: [],
+    bpReadings: [],
+    prenatalPlan: {},
     routineLogs: [],
     activeSleep: null,
     vaccines: [],
@@ -2947,9 +2987,9 @@ function validateAndMigrateBackup(data, opts = {}) {
   if (Number.isInteger(data.schemaVersion) && data.schemaVersion > SCHEMA_VERSION) {
     return { ok: false, error: 'Este backup é de uma versão mais nova do Diário do Condado.' };
   }
-  const known = ['listSections', 'schemaVersion', 'babyName', 'phase', 'birth', 'theme', 'gestationRef', 'prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'enxovalCategories', 'enxovalFilters', 'budgetCapCents', 'routineLogs', 'careDays', 'glucoseReadings', 'vaccines', 'careSettings', 'contractions', 'memories', 'diaperStock', 'growth', 'birthPlan', 'movements', '_stamps', '_scalarTs', '_tomb'];
+  const known = ['listSections', 'schemaVersion', 'babyName', 'phase', 'birth', 'theme', 'gestationRef', 'prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'enxovalCategories', 'enxovalFilters', 'budgetCapCents', 'routineLogs', 'careDays', 'glucoseReadings', 'bpReadings', 'prenatalPlan', 'vaccines', 'careSettings', 'contractions', 'memories', 'diaperStock', 'growth', 'birthPlan', 'movements', '_stamps', '_scalarTs', '_tomb'];
   if (!known.some((k) => Object.hasOwn(data, k))) return { ok: false, error: 'Este JSON não parece ser um backup do Diário do Condado.' };
-  for (const field of ['prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'routineLogs', 'glucoseReadings', 'vaccines', 'contractions', 'memories', 'growth', 'movements']) {
+  for (const field of ['prenatalAppointments', 'prenatalQuestions', 'agendaEvents', 'lists', 'enxovalItems', 'routineLogs', 'glucoseReadings', 'bpReadings', 'vaccines', 'contractions', 'memories', 'growth', 'movements']) {
     if (field in data && (!Array.isArray(data[field]) || data[field].some((r) => !r || typeof r !== 'object' || Array.isArray(r)))) {
       return { ok: false, error: 'O backup tem registros incompatíveis.' };
     }
@@ -3574,6 +3614,21 @@ function addGlucose(ctx, reading) {
   return ok;
 }
 
+/** Pressão arterial: uma medição com sistólica e diastólica. */
+function addBp(ctx, reading) {
+  const rec = { id: generateId('bp'), pulse: null, notes: '', ...reading };
+  const ok = ctx.updateState((s) => s.bpReadings.push(rec));
+  if (ok) {
+    toast(`${rec.sys}/${rec.dia} mmHg registrado`, {
+      label: 'Desfazer',
+      run: () => ctx.updateState((s) => {
+        s.bpReadings = s.bpReadings.filter((r) => r.id !== rec.id);
+      }),
+    });
+  }
+  return ok;
+}
+
 /** Registro rápido da rotina: uma toque, sem formulário. */
 function quickLog(ctx, kind, extra = {}) {
   const rec = {
@@ -3666,7 +3721,7 @@ function html(strings) {
 
 const escText = (v) => escapeHtml(v);
 
-return { addGlucose, addSymptom, addWater, escText, html, quickLog, removeLogWithUndo, setCareSleep, sinceLabel, sleepElapsedMinutes, startSleep, stopSleep };
+return { addBp, addGlucose, addSymptom, addWater, escText, html, quickLog, removeLogWithUndo, setCareSleep, sinceLabel, sleepElapsedMinutes, startSleep, stopSleep };
 })();
 __m['js/fruitArt.js'] = (function () {
 /* Desenhos em pixel art das frutas e legumes usados no cartão "A semana de vocês".
@@ -6310,7 +6365,7 @@ function appointmentWhen(record) {
 return { appointmentLabel, appointmentWhen, openAppointment, quickAddQuestion, removeAppointment, setAppointmentStatus };
 })();
 __m['js/views/agenda.js'] = (function () {
-const { todayLocalISO, formatDateBR, parseLocalDate, isoFromDate, plural } = __m['js/calculations.js'];
+const { todayLocalISO, formatDateBR, parseLocalDate, isoFromDate, plural, addDaysISO, formatDateShort } = __m['js/calculations.js'];
 const { escapeHtml: esc, confirmAction } = __m['js/components.js'];
 const { icon } = __m['js/icons.js'];
 const { openAppointment, removeAppointment, setAppointmentStatus, quickAddQuestion } = __m['js/views/appointment.js'];
@@ -6481,6 +6536,86 @@ function renderCalendar(body, ctx) {
   });
 }
 
+const PRENATAL_PLAN = [
+  { g: 'Consultas', id: 'c1', title: 'Primeira consulta de pré-natal', kind: 'consulta', when: 'até 12 semanas', w0: 8, w1: 12 },
+  { g: 'Consultas', id: 'c-m16', title: 'Consulta de 16 semanas', kind: 'consulta', when: 'mensal, entre 12 e 28 semanas', w0: 16, w1: 16 },
+  { g: 'Consultas', id: 'c-m20', title: 'Consulta de 20 semanas', kind: 'consulta', when: 'mensal, entre 12 e 28 semanas', w0: 20, w1: 20 },
+  { g: 'Consultas', id: 'c-m24', title: 'Consulta de 24 semanas', kind: 'consulta', when: 'mensal, entre 12 e 28 semanas', w0: 24, w1: 24 },
+  { g: 'Consultas', id: 'c-m28', title: 'Consulta de 28 semanas', kind: 'consulta', when: 'mensal, entre 12 e 28 semanas', w0: 28, w1: 28 },
+  { g: 'Consultas', id: 'c-q30', title: 'Consulta de 30 semanas', kind: 'consulta', when: 'quinzenal, entre 28 e 36 semanas', w0: 30, w1: 30 },
+  { g: 'Consultas', id: 'c-q32', title: 'Consulta de 32 semanas', kind: 'consulta', when: 'quinzenal, entre 28 e 36 semanas', w0: 32, w1: 32 },
+  { g: 'Consultas', id: 'c-q34', title: 'Consulta de 34 semanas', kind: 'consulta', when: 'quinzenal, entre 28 e 36 semanas', w0: 34, w1: 34 },
+  { g: 'Consultas', id: 'c-q36', title: 'Consulta de 36 semanas', kind: 'consulta', when: 'quinzenal, entre 28 e 36 semanas', w0: 36, w1: 36 },
+  { g: 'Consultas', id: 'c-s37', title: 'Consulta de 37 semanas', kind: 'consulta', when: 'semanal, de 36 a 41 semanas', w0: 37, w1: 37 },
+  { g: 'Consultas', id: 'c-s38', title: 'Consulta de 38 semanas', kind: 'consulta', when: 'semanal, de 36 a 41 semanas', w0: 38, w1: 38 },
+  { g: 'Consultas', id: 'c-s39', title: 'Consulta de 39 semanas', kind: 'consulta', when: 'semanal, de 36 a 41 semanas', w0: 39, w1: 39 },
+  { g: 'Consultas', id: 'c-s40', title: 'Consulta de 40 semanas', kind: 'consulta', when: 'semanal, de 36 a 41 semanas', w0: 40, w1: 40 },
+  { g: 'Consultas', id: 'c-s41', title: 'Consulta de 41 semanas', kind: 'consulta', when: 'semanal, se passar de 40 semanas', w0: 41, w1: 41 },
+  { g: '1º trimestre', id: 'e-hmg1', title: 'Hemograma completo', kind: 'exame', when: '1º trimestre', w0: 8, w1: 12 },
+  { g: '1º trimestre', id: 'e-gli', title: 'Glicemia de jejum', kind: 'exame', when: '1º trimestre', w0: 8, w1: 12 },
+  { g: '1º trimestre', id: 'e-tipo', title: 'Tipagem sanguínea e Rh', kind: 'exame', when: 'na 1ª consulta', w0: 8, w1: 12 },
+  { g: '1º trimestre', id: 'e-ur1', title: 'Urina tipo 1 e urocultura', kind: 'exame', when: '1º trimestre', w0: 8, w1: 12 },
+  { g: '1º trimestre', id: 'e-soro', title: 'Sorologias (HIV, sífilis, hepatites, toxoplasmose, rubéola)', kind: 'exame', when: '1º trimestre', w0: 8, w1: 12 },
+  { g: '1º trimestre', id: 'e-tsh', title: 'TSH', kind: 'exame', when: '1º trimestre, se indicado', w0: 8, w1: 12 },
+  { g: '1º trimestre', id: 'e-usg1', title: 'Ultrassom de 1º trimestre (translucência nucal)', kind: 'exame', when: '11 a 14 semanas', w0: 11, w1: 14 },
+  { g: '2º trimestre', id: 'e-usgm', title: 'Ultrassom morfológico', kind: 'exame', when: '20 a 24 semanas', w0: 20, w1: 24 },
+  { g: '2º trimestre', id: 'e-totg', title: 'Teste de tolerância à glicose (TOTG 75 g)', kind: 'exame', when: '24 a 28 semanas', w0: 24, w1: 28 },
+  { g: '2º trimestre', id: 'e-hmg2', title: 'Hemograma e urina de controle', kind: 'exame', when: '2º trimestre', w0: 24, w1: 28 },
+  { g: '3º trimestre', id: 'e-hmg3', title: 'Hemograma e urina de controle', kind: 'exame', when: '3º trimestre', w0: 32, w1: 36 },
+  { g: '3º trimestre', id: 'e-usgc', title: 'Ultrassom de crescimento', kind: 'exame', when: '32 a 36 semanas', w0: 32, w1: 36 },
+  { g: '3º trimestre', id: 'e-gbs', title: 'Pesquisa de estreptococo do grupo B', kind: 'exame', when: '35 a 37 semanas', w0: 35, w1: 37 },
+  { g: '3º trimestre', id: 'c-apres', title: 'Avaliação da apresentação do bebê', kind: 'consulta', when: 'a partir de 36 semanas', w0: 36, w1: 40 },
+  { g: 'Vacinas', id: 'v-dtpa', title: 'Vacina dTpa', kind: 'vacina', when: 'a partir de 20 semanas (em geral 27 a 36)' },
+  { g: 'Vacinas', id: 'v-flu', title: 'Vacina da gripe (influenza)', kind: 'vacina', when: 'campanha anual' },
+  { g: 'Vacinas', id: 'v-hepb', title: 'Hepatite B', kind: 'vacina', when: 'se o esquema estiver incompleto' },
+  { g: 'Vacinas', id: 'v-covid', title: 'Covid-19', kind: 'vacina', when: 'conforme o calendário vigente' },
+  { g: 'Reta final', id: 'r-matern', title: 'Escolher a maternidade e o caminho', kind: 'organizacao', when: '36 semanas', w0: 36, w1: 36 },
+  { g: 'Reta final', id: 'r-plano', title: 'Conversar o plano de parto com a equipe', kind: 'organizacao', when: '34 a 36 semanas', w0: 34, w1: 36 },
+  { g: 'Reta final', id: 'r-mala', title: 'Mala pronta', kind: 'organizacao', when: '34 a 36 semanas', w0: 34, w1: 36 },
+];
+
+function planEntry(plan, id) {
+  return (plan && plan[id]) || { date: '', done: false, skipped: false, apptId: '' };
+}
+
+function prenatalPlanHtml(state) {
+  const plano = state.prenatalPlan || {};
+  const feitos = PRENATAL_PLAN.filter((t) => planEntry(plano, t.id).done).length;
+  const grupos = [...new Set(PRENATAL_PLAN.map((t) => t.g))];
+  const ref = state.gestationRef && state.gestationRef.date ? state.gestationRef : null;
+  const refDias = ref ? ref.weeks * 7 + (ref.days || 0) : 0;
+  const dataDaSemana = (sem) => (ref ? addDaysISO(ref.date, sem * 7 - refDias) : '');
+  const previsto = (t) => {
+    if (!ref || !t.w0) return '';
+    const a = dataDaSemana(t.w0);
+    const b = t.w1 && t.w1 !== t.w0 ? dataDaSemana(t.w1) : '';
+    return b ? `${formatDateShort(a)} a ${formatDateShort(b)}` : formatDateShort(a);
+  };
+  return `<section class="card">
+    <div class="section-head"><div>
+      <p class="eyebrow">Roteiro da gestação</p>
+      <h3 style="margin:0">O que costuma ser feito no pré-natal</h3>
+      <p class="help-text">${feitos} de ${PRENATAL_PLAN.length} marcados como feitos. É um roteiro de referência do pré-natal de risco habitual: a sua equipe pode mudar datas e pedir outros exames.</p>
+    </div></div>
+    ${grupos.map((g) => `
+      <p class="plan-group">${esc(g)}</p>
+      ${PRENATAL_PLAN.filter((t) => t.g === g).map((t) => {
+        const e = planEntry(plano, t.id);
+        return `<div class="plan-row ${e.done ? 'is-done' : ''} ${e.skipped ? 'is-skip' : ''}">
+          <div class="plan-main">
+            <p class="plan-title">${esc(t.title)}</p>
+            <p class="help-text">${esc(t.when)}${!e.date && previsto(t) ? ` · <span class="plan-eta">previsto ${previsto(t)}</span>` : ''}${e.skipped ? ' · não farei' : ''}</p>
+          </div>
+          <div class="plan-actions">
+            <input type="date" class="plan-date" data-plan-date="${esc(t.id)}" value="${esc(e.date || '')}" aria-label="Data de ${esc(t.title)}">
+            <label class="plan-done"><input type="checkbox" data-plan-done="${esc(t.id)}" ${e.done ? 'checked' : ''}> feito</label>
+            <button type="button" class="icon-btn" data-plan-skip="${esc(t.id)}" aria-label="${e.skipped ? 'Voltar a considerar' : 'Marcar como não farei'}">${e.skipped ? '↺' : '✕'}</button>
+          </div>
+        </div>`;
+      }).join('')}`).join('')}
+  </section>`;
+}
+
 function renderPrenatal(body, ctx) {
   const { state } = ctx;
   const active = state.prenatalAppointments.filter((a) => a.status !== 'Realizado' && a.status !== 'Revisado com a equipe');
@@ -6494,6 +6629,8 @@ function renderPrenatal(body, ctx) {
       <div class="stat"><span class="stat-label">Histórico</span><span class="stat-val">${history.length}</span><span class="stat-note">realizados e revisados</span></div>
       <div class="stat"><span class="stat-label">Perguntas abertas</span><span class="stat-val">${openQuestions.length}</span><span class="stat-note">para levar à consulta</span></div>
     </div>
+
+    ${prenatalPlanHtml(state)}
 
     <section class="card">
       <div class="section-head"><div><h3>Em acompanhamento</h3><p class="help-text">O status só muda por ação sua. “Revisado com a equipe” não indica resultado normal.</p></div>
@@ -6551,6 +6688,50 @@ function renderPrenatal(body, ctx) {
     </section>
   `;
 
+  const planEntryOf = (id) => planEntry(state.prenatalPlan, id);
+  const setPlanDate = (id, date) => {
+    const tpl = PRENATAL_PLAN.find((t) => t.id === id);
+    if (!tpl) return;
+    ctx.updateState((s) => {
+      if (!s.prenatalPlan) s.prenatalPlan = {};
+      const cur = s.prenatalPlan[id] || (s.prenatalPlan[id] = { date: '', done: false, skipped: false, apptId: '' });
+      cur.date = date;
+      if (date) {
+        let ap = s.prenatalAppointments.find((a) => a.id === cur.apptId);
+        if (!ap) {
+          ap = { id: generateId('ap'), title: tpl.title, kind: tpl.kind === 'exame' ? 'exame' : 'consulta', date, time: '', location: '', notes: '', status: 'Marcado' };
+          s.prenatalAppointments.push(ap);
+          cur.apptId = ap.id;
+        } else {
+          ap.date = date;
+          if (ap.status === 'A marcar') ap.status = 'Marcado';
+        }
+      } else if (cur.apptId) {
+        s.prenatalAppointments = s.prenatalAppointments.filter((a) => a.id !== cur.apptId);
+        cur.apptId = '';
+      }
+    });
+  };
+  body.querySelectorAll('[data-plan-date]').forEach((inp) => {
+    inp.onchange = () => setPlanDate(inp.dataset.planDate, inp.value);
+  });
+  body.querySelectorAll('[data-plan-done]').forEach((cb) => {
+    cb.onchange = () => ctx.updateState((s) => {
+      const id = cb.dataset.planDone;
+      const cur = s.prenatalPlan[id] || (s.prenatalPlan[id] = { date: '', done: false, skipped: false, apptId: '' });
+      cur.done = cb.checked;
+      const ap = s.prenatalAppointments.find((a) => a.id === cur.apptId);
+      if (ap && cb.checked) ap.status = 'Realizado';
+    });
+  });
+  body.querySelectorAll('[data-plan-skip]').forEach((b) => {
+    b.onclick = () => ctx.updateState((s) => {
+      const id = b.dataset.planSkip;
+      const cur = s.prenatalPlan[id] || (s.prenatalPlan[id] = { date: '', done: false, skipped: false, apptId: '' });
+      cur.skipped = !cur.skipped;
+      if (cur.skipped) cur.done = false;
+    });
+  });
   body.querySelector('#new-prenatal').onclick = () => openAppointment(ctx, null, 'prenatal', todayLocalISO());
   body.querySelectorAll('[data-edit]').forEach((b) => {
     b.onclick = () => {
@@ -6752,6 +6933,111 @@ function bindGlucoseCard(root, ctx) {
 
 return { bindGlucoseCard, glucoseCardHtml };
 })();
+__m['js/views/bp.js'] = (function () {
+const { formatDateBR, formatDateShort, plural, todayLocalISO, nowTimeHM } = __m['js/calculations.js'];
+const { escapeHtml: esc, openModal, toast } = __m['js/components.js'];
+const { icon } = __m['js/icons.js'];
+const { lineChart } = __m['js/charts.js'];
+const { addBp } = __m['js/actions.js'];
+
+function bpStats(readings) {
+  const list = [...(readings || [])]
+    .filter((r) => Number(r.sys) && Number(r.dia))
+    .sort((a, b) => `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`));
+  const n = list.length;
+  const media = (k) => (n ? Math.round(list.reduce((t, r) => t + Number(r[k]), 0) / n) : null);
+  return {
+    list,
+    count: n,
+    last: n ? list[n - 1] : null,
+    avgSys: media('sys'),
+    avgDia: media('dia'),
+    altas: list.filter((r) => Number(r.sys) >= 140 || Number(r.dia) >= 90).length,
+  };
+}
+
+function bpCardHtml(state) {
+  const st = bpStats(state.bpReadings);
+  const serie = (k) => st.list.slice(-20).map((r) => ({
+    label: formatDateShort(r.date),
+    value: Number(r[k]),
+    title: `${formatDateBR(r.date)}${r.time ? ` ${r.time}` : ''} · ${r.sys}/${r.dia} mmHg`,
+  }));
+
+  return `
+    <section class="card chart-card">
+      <div class="chart-head">
+        <div>
+          <p class="eyebrow">Pressão arterial</p>
+          <h3 style="margin:0">${st.last ? `${st.last.sys}/${st.last.dia} <small style="font-size:.7rem;font-weight:600;color:var(--ink-faint)">mmHg no último registro</small>` : 'Sem registros'}</h3>
+          <p class="help-text">${st.count
+            ? `${plural(st.count, 'medição', 'medições')} · média ${st.avgSys}/${st.avgDia} mmHg${st.altas ? ` · ${plural(st.altas, 'medida', 'medidas')} em 140/90 ou mais` : ''}`
+            : 'Registre as medidas para acompanhar a linha do tempo.'}</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="bp-guide">${icon('note')} Referência</button>
+        </div>
+      </div>
+
+      <form id="bp-form" class="hstack" style="gap:.35rem;margin:.3rem 0 .6rem;flex-wrap:wrap">
+        <input id="bp-sys" type="number" inputmode="numeric" min="60" max="260" step="1" placeholder="120" aria-label="Pressão sistólica" style="max-width:84px;padding:.45rem .55rem;border:1px solid var(--line-strong);border-radius:var(--r-pill);font:inherit;font-size:.9rem">
+        <span style="font-weight:700;color:var(--ink-faint)">/</span>
+        <input id="bp-dia" type="number" inputmode="numeric" min="30" max="180" step="1" placeholder="80" aria-label="Pressão diastólica" style="max-width:84px;padding:.45rem .55rem;border:1px solid var(--line-strong);border-radius:var(--r-pill);font:inherit;font-size:.9rem">
+        <input id="bp-pulse" type="number" inputmode="numeric" min="30" max="220" step="1" placeholder="pulso" aria-label="Pulso (opcional)" style="max-width:92px;padding:.45rem .55rem;border:1px solid var(--line-strong);border-radius:var(--r-pill);font:inherit;font-size:.9rem">
+        <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
+      </form>
+
+      ${st.count ? `<div class="card-grid two">
+        <div><p class="help-text">Sistólica (a de cima)</p>${lineChart(serie('sys'), { refMin: 90, refMax: 140, height: 170, ariaLabel: 'Pressão sistólica ao longo do tempo' })}</div>
+        <div><p class="help-text">Diastólica (a de baixo)</p>${lineChart(serie('dia'), { refMin: 60, refMax: 90, height: 170, ariaLabel: 'Pressão diastólica ao longo do tempo' })}</div>
+      </div>` : `<div class="chart-empty">O gráfico aparece a partir do primeiro registro.<br>${icon('heart')}</div>`}
+
+      <p class="help-text" style="margin-top:.3rem">Faixa usual marcada no gráfico: 90–140 / 60–90 mmHg. O app registra e mostra; não interpreta as medidas.</p>
+
+      ${st.list.length ? `<details class="fold" style="margin-top:.6rem"><summary>Ver medições (${st.list.length}) <span class="fold-chev">›</span></summary>
+        <div class="fold-body">
+          ${[...st.list].reverse().slice(0, 60).map((r) => `
+            <div class="list-item">
+              <div class="li-main"><strong class="mono-num">${r.sys}/${r.dia} mmHg</strong>${r.pulse ? ` <span class="badge">${r.pulse} bpm</span>` : ''}${Number(r.sys) >= 140 || Number(r.dia) >= 90 ? ' <span class="badge badge-warn">140/90 ou mais</span>' : ''}
+                <div class="help-text">${formatDateBR(r.date)}${r.time ? ` · ${esc(r.time)}` : ''}${r.notes ? ` · ${esc(r.notes)}` : ''}</div>
+              </div>
+              <button type="button" class="icon-btn danger" data-del-bp="${esc(r.id)}" aria-label="Excluir medição">${icon('trash')}</button>
+            </div>`).join('')}
+        </div></details>` : ''}
+    </section>`;
+}
+
+function openBpGuide() {
+  openModal('Pressão na gestação', `<div class="stack">
+    <p class="help-text">O app registra o que você medir e desenha a linha do tempo. Ele não interpreta as medidas.</p>
+    <p style="margin:0">Como referência geral, costuma-se considerar até 140/90 mmHg. Acima disso, a orientação usual é falar com a equipe de pré-natal. Medida muito alta junto com dor de cabeça forte, visão embaçada ou dor na boca do estômago pede atendimento no mesmo dia.</p>
+    <p class="help-text">A sua equipe pode usar outra faixa e outro jeito de medir. O que vale é o combinado com ela.</p>
+  </div>`, () => {});
+}
+
+function bindBpCard(root, ctx) {
+  const form = root.querySelector('#bp-form');
+  if (form) {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const sys = Number(root.querySelector('#bp-sys').value);
+      const dia = Number(root.querySelector('#bp-dia').value);
+      const pulsoRaw = root.querySelector('#bp-pulse').value;
+      if (!(sys >= 60 && sys <= 260) || !(dia >= 30 && dia <= 180)) { toast('Informe a pressão nos dois campos, ex.: 120 e 80'); return; }
+      if (dia >= sys) { toast('A diastólica costuma ser menor que a sistólica. Confira os números.'); return; }
+      const ok = addBp(ctx, { date: todayLocalISO(), time: nowTimeHM(), sys, dia, pulse: pulsoRaw ? Number(pulsoRaw) : null, notes: '' });
+      if (ok) { form.reset(); if (ctx.render) ctx.render(); }
+    };
+  }
+  root.querySelector('#bp-guide')?.addEventListener('click', () => openBpGuide());
+  root.querySelectorAll('[data-del-bp]').forEach((b) => {
+    b.onclick = () => ctx.updateState((s) => { s.bpReadings = s.bpReadings.filter((r) => r.id !== b.dataset.delBp); });
+  });
+}
+
+return { bindBpCard, bpCardHtml, bpStats };
+})();
+
 __m['js/views/cuidados.js'] = (function () {
 const { todayLocalISO, formatDateBR, formatDateShort, formatDuration, litersLabel, addDaysISO, parseLocalDate, careDay, waterTotalMl, careRange, symptomCounts, formatRelativeDay, nowTimeHM, contractionStats, formatClock, movementStats, plural } = __m['js/calculations.js'];
 const { escapeHtml: esc, openModal, confirmAction, toast } = __m['js/components.js'];
@@ -6760,6 +7046,7 @@ const { barChart } = __m['js/charts.js'];
 const { generateId } = __m['js/state.js'];
 const { addWater, setCareSleep, addSymptom } = __m['js/actions.js'];
 const { glucoseCardHtml, bindGlucoseCard } = __m['js/views/glucose.js'];
+const { bpCardHtml, bindBpCard } = __m['js/views/bp.js'];
 
 
 
@@ -7220,9 +7507,11 @@ function renderCare(body, ctx, actions) {
     </div>
 
     <div id="glucose-slot">${glucoseCardHtml(state)}</div>
+    <div id="bp-slot">${bpCardHtml(state)}</div>
   `;
 
   bindGlucoseCard(body, ctx);
+  bindBpCard(body, ctx);
 
   actions.querySelector('#care-ref').onclick = () => openRefModal(ctx);
   /* Trocar de dia redesenha a tela em que o diário da mãe está aberto (aba Mãe),
@@ -8428,7 +8717,7 @@ return { NIVEIS, LOJAS_BUSCA, GUIAS, guiaDoItem, linkBusca, termoBusca };
 })();
 
 __m['js/views/enxoval.js'] = (function () {
-const { formatBRL, parseBRLToCents, formatDateBR, isDiaperItem, getItemQuantities, getOfferMetrics, canSelectOfferForBudget, getItemEstimate, computeBudget, enxovalProgress, candidateSummary, todayLocalISO } = __m['js/calculations.js'];
+const { formatBRL, parseBRLToCents, formatDateBR, isDiaperItem, getItemQuantities, getOfferMetrics, canSelectOfferForBudget, getItemEstimate, computeBudget, enxovalProgress, candidateSummary, todayLocalISO, plural } = __m['js/calculations.js'];
 const { recognizeStoreFromUrl, SUPPORTED_STORES } = __m['js/storeMatcher.js'];
 const { escapeHtml: esc, openModal, confirmAction, toast } = __m['js/components.js'];
 const { icon } = __m['js/icons.js'];
@@ -8440,7 +8729,7 @@ const { NIVEIS, LOJAS_BUSCA, guiaDoItem, linkBusca, termoBusca } = __m['js/guiaE
 
 
 
-let view = (typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 560) ? 'cards' : 'grade';
+let view = 'cards';
 let activeFilters = new Set();
 let query = '';
 let editFilters = false;
@@ -8682,6 +8971,7 @@ function renderEnxovalView(root, ctx) {
       else openItemBusca(ctx, item);
     });
     root.querySelector('#prox-all').onclick = () => openBuscaOfertas(ctx, 'comprar', '', 12, 'proximas');
+    root.querySelector('#prox-prio').onclick = () => openPrioridadeModal(ctx);
   }
 
   drawCategories(root.querySelector('#cats-panel'), ctx, categories);
@@ -9206,84 +9496,68 @@ function proximasListas(state) {
   const ordem = new Map((state.enxovalCategories || []).map((c, idx) => [c, idx]));
   const peso = (i) => { const g = guiaDoItem(i); return g && g.peso ? g.peso : 2; };
   const ordemGuia = (i) => { const g = guiaDoItem(i); return g && g.ordem ? g.ordem : 99; };
-  const by = (a, b) => peso(a) - peso(b)
+  const meuLugar = (i) => (Number.isInteger(i.priorityRank) && i.priorityRank > 0 ? i.priorityRank : 9999);
+  const by = (a, b) => meuLugar(a) - meuLugar(b)
     || ordemGuia(a) - ordemGuia(b)
+    || peso(a) - peso(b)
     || (ordem.has(a.category) ? ordem.get(a.category) : 99) - (ordem.has(b.category) ? ordem.get(b.category) : 99)
     || String(a.name).localeCompare(String(b.name));
-  return { comprar: [...comprar].sort(by), decidir: [...decidir].sort(by), buscar: [...buscar].sort(by).concat([...semGuia].sort(by)), pendentes: items.length };
+  const buscarOrdenado = [...buscar].sort(by).concat([...semGuia].sort(by));
+  const fila = [...comprar, ...decidir, ...buscar, ...semGuia].sort(by);
+  return { comprar: [...comprar].sort(by), decidir: [...decidir].sort(by), buscar: buscarOrdenado, fila, pendentes: items.length };
 }
 
 function proximasHtml(state) {
-  const { comprar, decidir, buscar, pendentes } = proximasListas(state);
+  const { fila: todas, pendentes } = proximasListas(state);
   const MAX = 5;
-  const linhas = [];
-  const titulo = (item) => `${esc(item.name)}${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}`;
-
-  let rows = 0;
-  const usarComprar = comprar.slice(0, 2);
-  if (usarComprar.length) linhas.push(`<p class="prox-band">Para comprar agora<span class="prox-band-n">${comprar.length}</span></p>`);
-  for (const item of usarComprar) {
-    const o = (item.offers || []).find((x) => x.id === item.selectedOfferId) || {};
-    const m = getOfferMetrics(o);
-    const preco = m.comparable
-      ? formatBRL(m.totalWithShippingCents)
-      : Number.isInteger(o.packagePriceCents) ? formatBRL(o.packagePriceCents) : 'preço a conferir';
-    linhas.push(`<div class="prox-row prox-row-buy">
+  const fila = todas.slice(0, MAX);
+  if (!fila.length) return '';
+  const linhas = fila.map((item, idx) => {
+    const escolhida = (item.offers || []).find((x) => x.id === item.selectedOfferId) || null;
+    const resumo = candidateSummary(item);
+    let detalhe = '';
+    let chip = '';
+    let acao = '';
+    if (escolhida) {
+      const m = getOfferMetrics(escolhida);
+      const total = m.comparable ? formatBRL(m.totalWithShippingCents)
+        : Number.isInteger(escolhida.packagePriceCents) ? formatBRL(escolhida.packagePriceCents) : 'preço a conferir';
+      detalhe = `${esc(o2name(escolhida))}${escolhida.store ? ` · ${esc(escolhida.store)}` : ''} · <strong>${total}</strong>`;
+      chip = '<span class="prox-chip chip-buy">falta comprar</span>';
+      acao = `<button type="button" class="btn btn-primary btn-sm" data-prox-comprei="${esc(item.id)}">${icon('check')} Comprei</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-prox-compra="${esc(item.id)}" aria-label="Abrir ${esc(item.name)}">${icon('edit')}</button>`;
+    } else if (resumo.count) {
+      detalhe = `${plural(resumo.count, 'oferta', 'ofertas')}${resumo.cheapestCents !== null ? ` · a mais barata <strong>${formatBRL(resumo.cheapestCents)}</strong>` : ''}`;
+      chip = '<span class="prox-chip chip-decide">falta escolher</span>';
+      acao = `<button type="button" class="btn btn-primary btn-sm" data-prox-dec="${esc(item.id)}">Escolher</button>`;
+    } else {
+      const guia = guiaDoItem(item);
+      const bom = guia && guia.niveis ? guia.niveis.bom : null;
+      detalhe = bom ? esc(bom.resumo) : 'ainda sem oferta';
+      chip = '<span class="prox-chip">sem oferta</span>';
+      acao = `<button type="button" class="btn btn-secondary btn-sm" data-prox-busca="${esc(item.id)}">${icon('search')} Buscar</button>`;
+    }
+    return `<div class="prox-item-row">
+      <span class="prox-rank" aria-hidden="true">${idx + 1}</span>
       <div class="prox-main">
-        <p class="prox-title">${titulo(item)}</p>
-        <p class="help-text">Escolhido: <strong>${esc(o2name(o))}</strong>${o.store ? ` · ${esc(o.store)}` : ''}</p>
-        <p class="prox-price">${preco}<span class="prox-pill">falta comprar</span></p>
+        <p class="prox-title">${esc(item.name)}${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}</p>
+        <p class="prox-sub">${detalhe} ${chip}</p>
+      </div>
+      <div class="prox-actions">${acao}</div>
+    </div>`;
+  });
+
+  return `<section class="card proximas" id="prox">
+    <div class="prox-head">
+      <div>
+        <p class="eyebrow">Próximas compras</p>
+        <h3>O que comprar agora</h3>
+        <p class="help-text">${fila.length} de ${pendentes} pendentes, na sua ordem</p>
       </div>
       <div class="btn-row">
-        <button type="button" class="btn btn-primary btn-sm" data-prox-comprei="${esc(item.id)}">${icon('check')} Comprei</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-prox-compra="${esc(item.id)}" aria-label="Abrir ${esc(item.name)}">${icon('edit')}</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="prox-prio">${icon('list')} Prioridade</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="prox-all">Ver todas</button>
       </div>
-    </div>`);
-    rows += 1;
-  }
-
-  let espaco = MAX - rows;
-  const usarDecidir = decidir.slice(0, Math.min(2, espaco));
-  if (usarDecidir.length) linhas.push(`<p class="prox-band">Falta decidir<span class="prox-band-n">${decidir.length}</span></p>`);
-  for (const item of usarDecidir) {
-    const sum = candidateSummary(item);
-    const preco = sum.cheapestCents !== null ? ` · mais barato <strong>${formatBRL(sum.cheapestCents)}</strong>` : '';
-    linhas.push(`<div class="prox-row">
-      <div class="prox-main">
-        <p class="prox-title">${titulo(item)}</p>
-        <p class="help-text">${sum.count} oferta${sum.count === 1 ? '' : 's'}${preco} · falta escolher qual vai para o orçamento</p>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary btn-sm" data-prox-dec="${esc(item.id)}">Decidir</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-prox-busca="${esc(item.id)}" aria-label="Buscar ${esc(item.name)}">${icon('search')}</button>
-      </div>
-    </div>`);
-    rows += 1;
-  }
-
-  espaco = MAX - rows;
-  const usarBuscar = buscar.slice(0, Math.max(0, espaco));
-  if (usarBuscar.length) linhas.push(`<p class="prox-band">Falta buscar<span class="prox-band-n">${buscar.length}</span></p>`);
-  for (const item of usarBuscar) {
-    const guia = guiaDoItem(item);
-    const bom = guia && guia.niveis ? guia.niveis.bom : null;
-    linhas.push(`<div class="prox-row">
-      <div class="prox-main">
-        <p class="prox-title">${titulo(item)}</p>
-        <p class="help-text">${bom ? `<strong>Bom:</strong> ${esc(bom.resumo)}` : esc((guia && guia.criterios && guia.criterios[0]) || 'ainda sem oferta')}</p>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary btn-sm" data-prox-busca="${esc(item.id)}">${icon('search')} Buscar</button>
-      </div>
-    </div>`);
-    rows += 1;
-  }
-
-  if (!linhas.length) return '';
-  return `<section class="card card-tight proximas" id="prox">
-    <div class="section-head" style="margin-bottom:.2rem">
-      <div><p class="eyebrow">Próximas compras</p><h3 style="margin:0;font-size:1.05rem">O que comprar agora</h3></div>
-      <button type="button" class="btn btn-ghost btn-sm" id="prox-all">Ver todas (${pendentes})</button>
     </div>
     ${linhas.join('')}
   </section>`;
@@ -9446,6 +9720,49 @@ function openItemBusca(ctx, item, nivelId = 'bom') {
   });
 }
 
+function openPrioridadeModal(ctx) {
+  openModal('Prioridade do enxoval', `<div class="stack">
+    <p class="help-text">Esta é a ordem do cartão “Próximas compras”. Use as setas para subir ou descer. O que você não mexer continua seguindo a sugestão do guia.</p>
+    <div id="prio-list"></div>
+  </div>`, (body) => {
+    const desenha = () => {
+      const st = liveState(ctx);
+      const { fila: lista } = proximasListas(st);
+      const box = body.querySelector('#prio-list');
+      box.innerHTML = lista.length ? lista.map((item, idx) => `
+        <div class="list-item">
+          <div class="li-main"><div>
+            <strong>${idx + 1}. ${esc(item.name)}</strong>${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}
+            <div class="help-text">${(item.offers || []).length ? plural((item.offers || []).length, 'oferta registrada', 'ofertas registradas') : 'sem oferta'}</div>
+          </div></div>
+          <div class="btn-row">
+            <button type="button" class="icon-btn" data-move="${esc(item.id)}|-1" aria-label="Subir ${esc(item.name)}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="icon-btn" data-move="${esc(item.id)}|1" aria-label="Descer ${esc(item.name)}" ${idx === lista.length - 1 ? 'disabled' : ''}>↓</button>
+          </div>
+        </div>`).join('') : '<p class="help-text">Nada pendente para priorizar.</p>';
+
+      box.querySelectorAll('[data-move]').forEach((b) => {
+        b.onclick = () => {
+          const [id, passo] = b.dataset.move.split('|');
+          const ids = lista.map((x) => x.id);
+          const pos = ids.indexOf(id);
+          const alvo = pos + Number(passo);
+          if (pos < 0 || alvo < 0 || alvo >= ids.length) return;
+          [ids[pos], ids[alvo]] = [ids[alvo], ids[pos]];
+          ctx.updateState((st2) => {
+            ids.forEach((itemId, k) => {
+              const it = st2.enxovalItems.find((x) => x.id === itemId);
+              if (it) it.priorityRank = k + 1;
+            });
+          });
+          desenha();
+        };
+      });
+    };
+    desenha();
+  });
+}
+
 function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12, modo = 'categoria') {
   const state = liveState(ctx);
   const items = state.enxovalItems || [];
@@ -9549,20 +9866,11 @@ function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12, modo =
       if (aba === 'comprar') {
         if (modo === 'proximas') {
           const pl = proximasListas(state);
-          const plano = [
-            ...pl.comprar.map((i) => ({ i, tipo: 'comprar' })),
-            ...pl.decidir.map((i) => ({ i, tipo: 'decidir' })),
-            ...pl.buscar.map((i) => ({ i, tipo: 'buscar' })),
-          ].filter((r) => !q || normBusca(`${r.i.name} ${r.i.category} ${r.i.size}`).includes(q));
-          const vis = plano.slice(0, mostra);
-          const grupos = [];
-          for (const r of vis) {
-            if (!grupos.length || grupos[grupos.length - 1].tipo !== r.tipo) grupos.push({ tipo: r.tipo, itens: [] });
-            grupos[grupos.length - 1].itens.push(r.i);
-          }
-          const rotulo = { comprar: 'Para comprar agora', decidir: 'Falta decidir', buscar: 'Falta buscar' };
-          lista.innerHTML = `<p class="help-text">Na ordem de prioridade do enxoval: primeiro o que já tem oferta escolhida, depois o que falta escolher, depois o que falta buscar.</p>
-            ${plano.length ? grupos.map((g) => `<div class="divider-label"><span class="prox-band-n">${rotulo[g.tipo]}</span> · ${plano.filter((x) => x.tipo === g.tipo).length}</div>${g.itens.map((i) => linhaProx(i, g.tipo)).join('')}`).join('') : '<p class="help-text">Nada pendente com esse filtro.</p>'}
+          const plano = pl.fila
+            .map((i) => ({ i, tipo: (i.offers || []).some((o) => o.id === i.selectedOfferId) ? 'comprar' : (i.offers || []).length ? 'decidir' : 'buscar' }))
+            .filter((r) => !q || normBusca(`${r.i.name} ${r.i.category} ${r.i.size}`).includes(q));
+          lista.innerHTML = `<p class="help-text">Na sua ordem de prioridade. Cada linha mostra em que pé está: falta comprar, falta escolher ou sem oferta.</p>
+            ${plano.length ? plano.slice(0, mostra).map((r) => linhaProx(r.i, r.tipo)).join('') : '<p class="help-text">Nada pendente com esse filtro.</p>'}
             ${plano.length > mostra ? `<button type="button" class="btn btn-ghost btn-sm" data-mais="1">Mostrar mais ${plano.length - mostra}</button>` : ''}`;
           return;
         }
@@ -10565,7 +10873,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v12.3. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v12.4. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -11826,7 +12134,7 @@ const { todayLocalISO, nowTimeHM, GLUCOSE_CONTEXTS, formatDuration, litersLabel,
 const { escapeHtml: esc, toast, openModal } = __m['js/components.js'];
 const { icon } = __m['js/icons.js'];
 const { generateId } = __m['js/state.js'];
-const { addWater, addGlucose, quickLog, startSleep, stopSleep } = __m['js/actions.js'];
+const { addBp, addWater, addGlucose, quickLog, startSleep, stopSleep } = __m['js/actions.js'];
 const { recognizeStoreFromUrl } = __m['js/storeMatcher.js'];
 const { openItemModal, openOfferModal } = __m['js/views/enxoval.js'];
 
@@ -12072,8 +12380,43 @@ function matchItems(state, text) {
 /* ------------------------------ intenções ------------------------------ */
 
 const INTENTS = {
+  pressao: {
+    label: 'Pressão',
+    icon: 'heart',
+    accent: 'rose',
+    slots: ['sys', 'dia'],
+    defs: {
+      sys: { type: 'number', ask: 'Qual foi a sistólica (o número de cima)?', min: 60, max: 260, placeholder: 'ex.: 120' },
+      dia: { type: 'number', ask: 'E a diastólica (o número de baixo)?', min: 30, max: 180, placeholder: 'ex.: 80' },
+    },
+    detect(text) {
+      const t = norm(text);
+      if (!/pressao|\bpa\b|tensao|arterial|mmhg/.test(`${t} `)) return null;
+      const out = {};
+      const par = t.match(/(\d{2,3})\s*(?:\/|por|x|e)\s*(\d{2,3})/);
+      if (par) {
+        let a = Number(par[1]);
+        let b = Number(par[2]);
+        if (a < 20) a *= 10;
+        if (b < 20) b *= 10;
+        if (a >= 60 && a <= 260 && b >= 30 && b <= 180 && b < a) { out.sys = a; out.dia = b; }
+      } else {
+        const s = firstInt(stripTime(text), 60, 260);
+        if (s !== null) out.sys = s;
+      }
+      out.time = parseTime(text) || nowTimeHM();
+      return out;
+    },
+    title: 'Registrar pressão',
+    summary(v) {
+      return [['Pressão', `${v.sys}/${v.dia} mmHg`], ['Hora', timeLabel(v.time)]];
+    },
+    commit(ctx, v) {
+      return addBp(ctx, { date: v.date || todayLocalISO(), time: v.time !== undefined ? v.time : nowTimeHM(), sys: v.sys, dia: v.dia, pulse: null, notes: '' });
+    },
+  },
+
   glicose: {
-    label: 'Glicose',
     icon: 'chart',
     accent: 'sky',
     slots: ['value', 'context'],
@@ -12732,6 +13075,7 @@ const QE_CATALOG = [
   ['Sono', 'dormiu 1:10 às 3:40 · acordou'],
   ['Banho', 'dei banho agora'],
   ['Água', 'bebi 500 ml · dois copos de água'],
+  ['Pressão', 'pressão 120/80'],
   ['Glicose', 'glicose 102 em jejum'],
   ['Movimento do bebê', 'senti o bebê mexer'],
   ['Peso e medidas', 'peso 3,2 kg e 51 cm (fase bebê)'],
@@ -12756,7 +13100,7 @@ function qeHelp() {
   renderPanel();
 }
 
-const INTENT_ORDER = ['enxoval', 'tarefa', 'vacina', 'compromisso', 'glicose', 'agua', 'movimento', 'mamada', 'fraldas', 'troca', 'banho', 'sono', 'peso', 'mala', 'plano', 'memoria', 'anotacao'];
+const INTENT_ORDER = ['enxoval', 'tarefa', 'vacina', 'compromisso', 'pressao', 'glicose', 'agua', 'movimento', 'mamada', 'fraldas', 'troca', 'banho', 'sono', 'peso', 'mala', 'plano', 'memoria', 'anotacao'];
 
 /* ------------------------------ motor ------------------------------ */
 
@@ -14080,7 +14424,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '12.3';
+const APP_VERSION = '12.4';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;

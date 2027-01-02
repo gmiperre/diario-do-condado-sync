@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- Diário do Condado · versão 12.4 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
+<!-- Diário do Condado · versão 12.5 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-tO+TLXCc/q0GkicFMMmZasZs+izGvd25CAigWGnYyEk='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-STGxwv/rd/H1A9wrtUITmtOs2NClSIoz/NRvDIuxs7I='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -1857,10 +1857,6 @@ html[data-theme="escuro"] .section-add:hover,
 html[data-theme-resolved="escuro"] .section-add:hover { background: rgba(255, 255, 255, .07); }
 html[data-theme="escuro"] .proximas,
 html[data-theme-resolved="escuro"] .proximas { border-color: #2C3D2E; }
-html[data-theme="escuro"] .prox-item-row .prox-chip.chip-buy,
-html[data-theme-resolved="escuro"] .prox-item-row .prox-chip.chip-buy { border-color: #5A4A2A; }
-html[data-theme="escuro"] .prox-item-row .prox-chip.chip-decide,
-html[data-theme-resolved="escuro"] .prox-item-row .prox-chip.chip-decide { border-color: #2F4356; }
 html[data-theme="escuro"] .chip.active,
 html[data-theme="escuro"] .cal-day[aria-pressed="true"],
 html[data-theme="escuro"] .check-box:checked,
@@ -2042,24 +2038,6 @@ a.chip { text-decoration: none; }
 .prox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: .55rem; }
 .prox-head h3 { margin: .05rem 0 .1rem; font-size: 1.05rem; }
 .prox-head .help-text { margin: 0; }
-.prox-item-row { display: flex; align-items: center; gap: .6rem; padding: .6rem 0; border-top: 1px solid var(--line); }
-.prox-item-row:first-of-type { border-top: none; }
-.prox-item-row .prox-rank { flex: none; width: 1.45rem; height: 1.45rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-num); font-size: .74rem; font-weight: 700; background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
-.prox-item-row .prox-main { min-width: 0; flex: 1 1 auto; }
-.prox-item-row .prox-title { font-family: var(--font-serif); font-size: .95rem; font-weight: 600; margin: 0; }
-.prox-item-row .prox-sub { margin: .12rem 0 0; font-size: .8rem; color: var(--ink-soft); }
-.prox-item-row .prox-sub strong { font-family: var(--font-num); font-size: .92rem; color: var(--ink); }
-.prox-item-row .prox-chip { display: inline-block; margin-left: .35rem; font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: .08rem .38rem; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--ink-faint); vertical-align: middle; }
-.prox-item-row .prox-chip.chip-buy { background: var(--warn-tint); color: var(--warn); border-color: #EBD7AE; }
-.prox-item-row .prox-chip.chip-decide { background: var(--sky-tint); color: var(--sky); border-color: #C9D8E6; }
-.prox-item-row .prox-actions { flex: none; display: flex; align-items: center; gap: .3rem; }
-@media (max-width: 560px) {
-  .prox-item-row { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr); column-gap: .55rem; row-gap: .4rem; align-items: start; padding: .55rem 0; }
-  .prox-item-row .prox-rank { grid-row: 1 / span 2; margin-top: .12rem; }
-  .prox-item-row .prox-main { grid-column: 2; }
-  .prox-item-row .prox-actions { grid-column: 2; justify-content: flex-end; }
-  .prox-item-row .prox-chip { margin-left: 0; }
-}
 .plan-group { margin: .7rem 0 .2rem; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--moss); }
 .plan-row { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .plan-row:first-of-type { border-top: none; }
@@ -2088,6 +2066,37 @@ a.chip { text-decoration: none; }
   .stat { padding: .78rem .8rem .72rem; }
   .stat-note { font-size: .71rem; }
 }
+
+/* ---------- próximas compras: foco + fila ---------- */
+.proximas { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.proximas .prox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; flex-wrap: nowrap; }
+.proximas .prox-head > div:first-child { min-width: 0; }
+.proximas .prox-head .eyebrow { white-space: nowrap; }
+.prox-links { display: flex; gap: .9rem; flex: none; padding-top: .3rem; }
+.prox-links button { background: none; border: 0; padding: 0; font: inherit; font-size: .75rem; font-weight: 600; color: var(--ink-faint); cursor: pointer; }
+.prox-links button:hover { color: var(--moss); }
+.prox-focus { padding: .15rem 0 1rem; border-bottom: 1px solid var(--line); }
+.pf-label { margin: 0; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--moss); }
+.pf-name { margin: .32rem 0 0; font-family: var(--font-serif); font-size: 1.28rem; line-height: 1.22; font-weight: 600; color: var(--ink); }
+.pf-meta { margin: .3rem 0 0; font-size: .8rem; color: var(--ink-soft); }
+.pf-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: .7rem; margin-top: 1rem; }
+.pf-foot.sem-preco { justify-content: flex-end; }
+.pf-price { font-family: var(--font-num); font-size: 1.34rem; font-weight: 700; letter-spacing: -.015em; }
+.pf-price span { display: block; margin-top: .12rem; font-family: var(--font-sans); font-size: .68rem; font-weight: 600; color: var(--ink-faint); letter-spacing: 0; }
+.pf-next { margin: .95rem 0 .1rem; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--ink-faint); }
+.prox-queue { list-style: none; margin: .1rem 0 0; padding: 0; }
+.prox-queue > li { display: flex; align-items: center; gap: .55rem; padding: .62rem 0; border-top: 1px solid var(--line); cursor: pointer; }
+.prox-queue > li:first-child { border-top: 0; }
+.prox-queue > li:hover .pq-name { color: var(--moss); }
+.pq-name { flex: 1 1 auto; min-width: 0; font-size: .89rem; font-weight: 600; color: var(--ink); }
+.pq-val { font-family: var(--font-num); font-size: .84rem; color: var(--ink-soft); flex: none; }
+.prox-queue svg { width: 14px; height: 14px; color: var(--ink-faint); flex: none; }
+.pf-count { margin: .85rem 0 0; font-size: .71rem; color: var(--ink-faint); }
+.pc-size { font-family: var(--font-sans); font-size: .62rem; font-weight: 700; color: var(--ink-faint); letter-spacing: .06em; margin-left: .35rem; }
+html[data-theme="escuro"] .proximas,
+html[data-theme-resolved="escuro"] .proximas { border-color: #2C3D2E; }
+html[data-theme="escuro"] .prox-links button,
+html[data-theme-resolved="escuro"] .prox-links button { color: var(--ink-faint); }
 </style>
 </head>
 <body>
@@ -2106,7 +2115,7 @@ a.chip { text-decoration: none; }
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v12.4</span>
+        <span class="app-version">v12.5</span>
       </div>
     </aside>
 
@@ -9512,54 +9521,58 @@ function proximasHtml(state) {
   const MAX = 5;
   const fila = todas.slice(0, MAX);
   if (!fila.length) return '';
-  const linhas = fila.map((item, idx) => {
+  const dados = (item) => {
     const escolhida = (item.offers || []).find((x) => x.id === item.selectedOfferId) || null;
     const resumo = candidateSummary(item);
-    let detalhe = '';
-    let chip = '';
-    let acao = '';
     if (escolhida) {
       const m = getOfferMetrics(escolhida);
-      const total = m.comparable ? formatBRL(m.totalWithShippingCents)
-        : Number.isInteger(escolhida.packagePriceCents) ? formatBRL(escolhida.packagePriceCents) : 'preço a conferir';
-      detalhe = `${esc(o2name(escolhida))}${escolhida.store ? ` · ${esc(escolhida.store)}` : ''} · <strong>${total}</strong>`;
-      chip = '<span class="prox-chip chip-buy">falta comprar</span>';
-      acao = `<button type="button" class="btn btn-primary btn-sm" data-prox-comprei="${esc(item.id)}">${icon('check')} Comprei</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-prox-compra="${esc(item.id)}" aria-label="Abrir ${esc(item.name)}">${icon('edit')}</button>`;
-    } else if (resumo.count) {
-      detalhe = `${plural(resumo.count, 'oferta', 'ofertas')}${resumo.cheapestCents !== null ? ` · a mais barata <strong>${formatBRL(resumo.cheapestCents)}</strong>` : ''}`;
-      chip = '<span class="prox-chip chip-decide">falta escolher</span>';
-      acao = `<button type="button" class="btn btn-primary btn-sm" data-prox-dec="${esc(item.id)}">Escolher</button>`;
-    } else {
-      const guia = guiaDoItem(item);
-      const bom = guia && guia.niveis ? guia.niveis.bom : null;
-      detalhe = bom ? esc(bom.resumo) : 'ainda sem oferta';
-      chip = '<span class="prox-chip">sem oferta</span>';
-      acao = `<button type="button" class="btn btn-secondary btn-sm" data-prox-busca="${esc(item.id)}">${icon('search')} Buscar</button>`;
+      const preco = m.comparable ? formatBRL(m.totalWithShippingCents)
+        : Number.isInteger(escolhida.packagePriceCents) ? formatBRL(escolhida.packagePriceCents) : '';
+      return { tipo: 'comprar', preco, meta: [o2name(escolhida), escolhida.store].filter(Boolean).join(' · ') };
     }
-    return `<div class="prox-item-row">
-      <span class="prox-rank" aria-hidden="true">${idx + 1}</span>
-      <div class="prox-main">
-        <p class="prox-title">${esc(item.name)}${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}</p>
-        <p class="prox-sub">${detalhe} ${chip}</p>
-      </div>
-      <div class="prox-actions">${acao}</div>
-    </div>`;
-  });
-
+    if (resumo.count) {
+      return {
+        tipo: 'decidir',
+        preco: resumo.cheapestCents !== null ? formatBRL(resumo.cheapestCents) : '',
+        meta: `${plural(resumo.count, 'oferta registrada', 'ofertas registradas')} · falta escolher`,
+      };
+    }
+    const guia = guiaDoItem(item);
+    const bom = guia && guia.niveis ? guia.niveis.bom : null;
+    return { tipo: 'buscar', preco: '', meta: bom ? esc(bom.resumo) : 'ainda sem oferta' };
+  };
+  const foco = fila[0];
+  const d = dados(foco);
+  const rotulo = { comprar: 'Comprei', decidir: 'Escolher oferta', buscar: 'Buscar ofertas' }[d.tipo];
+  const attr = { comprar: 'data-prox-comprei', decidir: 'data-prox-dec', buscar: 'data-prox-busca' }[d.tipo];
+  const resto = fila.slice(1).map((item) => {
+    const x = dados(item);
+    const valor = x.preco ? `<span class="pq-val">${x.preco}</span>` : '';
+    return `<li data-prox-compra="${esc(item.id)}">
+      <span class="pq-name">${esc(item.name)}${item.size ? `<span class="pc-size">${esc(item.size)}</span>` : ''}</span>
+      ${valor}
+      ${icon('chevron')}
+    </li>`;
+  }).join('');
   return `<section class="card proximas" id="prox">
     <div class="prox-head">
-      <div>
-        <p class="eyebrow">Próximas compras</p>
-        <h3>O que comprar agora</h3>
-        <p class="help-text">${fila.length} de ${pendentes} pendentes, na sua ordem</p>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-ghost btn-sm" id="prox-prio">${icon('list')} Prioridade</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="prox-all">Ver todas</button>
+      <p class="eyebrow">Próximas compras</p>
+      <div class="prox-links">
+        <button type="button" id="prox-prio">Prioridade</button>
+        <button type="button" id="prox-all">Ver todas</button>
       </div>
     </div>
-    ${linhas.join('')}
+    <div class="prox-focus">
+      <p class="pf-label">Próxima compra</p>
+      <p class="pf-name">${esc(foco.name)}${foco.size ? `<span class="pc-size">${esc(foco.size)}</span>` : ''}</p>
+      <p class="pf-meta">${d.meta}</p>
+      <div class="pf-foot${d.preco ? '' : ' sem-preco'}">
+        ${d.preco ? `<div class="pf-price">${d.preco}${d.tipo === 'comprar' ? '<span>oferta escolhida</span>' : '<span>a mais barata</span>'}</div>` : ''}
+        <button type="button" class="btn btn-primary" ${attr}="${esc(foco.id)}">${rotulo}</button>
+      </div>
+    </div>
+    ${resto ? `<p class="pf-next">Depois, na sua ordem</p><ul class="prox-queue">${resto}</ul>` : ''}
+    <p class="pf-count">${fila.length} de ${pendentes} pendentes</p>
   </section>`;
 }
 
@@ -10873,7 +10886,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v12.4. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v12.5. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -14424,7 +14437,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '12.4';
+const APP_VERSION = '12.5';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;
