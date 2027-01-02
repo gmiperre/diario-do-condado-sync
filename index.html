@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- Diário do Condado · versão 12 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
+<!-- Diário do Condado · versão 12.1 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-JjanNR+8uJTzqbpIwioClnqYFcwYhum6AP3W6BEYREU='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9jXO51UyVVgkmZrgIclpAw3AyDH5xEpniRIm8p7SyMA=' 'sha256-8aRekZNlLBMOcWBFmp2jNhuCG84O2xP2W4ho0KSA7H4='; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="theme-color" content="#FAF6EC" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -2022,6 +2022,19 @@ a.chip { text-decoration: none; }
 .guia-pontos { margin: .1rem 0 .2rem; padding-left: 1.05rem; font-size: .84rem; color: var(--ink-soft); display: flex; flex-direction: column; gap: .18rem; }
 .guia-pontos li::marker { color: var(--moss-2); }
 .guia-alerta { font-size: .82rem; color: var(--clay); background: var(--clay-tint); border: 1px solid #EBD0C7; border-radius: var(--r-sm); padding: .45rem .6rem; margin: .2rem 0 0; }
+/* ---------- próximas compras e oferta rápida ---------- */
+.proximas { background: linear-gradient(180deg, var(--surface), var(--moss-tint)); border-color: #CBE0CB; }
+.prox-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.prox-row:first-of-type { border-top: none; }
+.prox-main { min-width: 0; }
+.prox-title { font-family: var(--font-serif); font-size: .96rem; font-weight: 600; margin: 0; }
+.prox-main .help-text { margin: .1rem 0 0; }
+.quick-offer { border: 1px dashed var(--line-strong); border-radius: var(--r-sm); padding: .7rem .8rem; background: var(--surface); display: flex; flex-direction: column; gap: .45rem; }
+.quick-title { font-size: .74rem; font-weight: 700; color: var(--moss); margin: 0; text-transform: uppercase; letter-spacing: .07em; }
+@media (max-width: 560px) {
+  .prox-row { flex-wrap: wrap; }
+  .prox-row .btn-row { width: 100%; justify-content: flex-end; }
+}
 </style>
 </head>
 <body>
@@ -2040,7 +2053,7 @@ a.chip { text-decoration: none; }
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v12.0</span>
+        <span class="app-version">v12.1</span>
       </div>
     </aside>
 
@@ -7843,6 +7856,8 @@ function linkBusca(lojaId, termo) {
 const GUIAS = [
   {
     id: 'berco', nome: 'Berço',
+    peso: 1, /* compra de agora */
+    ordem: 1, /* ordem que ele deu em 30/12 */
     chaves: ['berco'],
     criterios: [
       'Selo do Inmetro no berço ou na etiqueta.',
@@ -7860,6 +7875,8 @@ const GUIAS = [
   },
   {
     id: 'colchao', nome: 'Colchão para berço',
+    peso: 1, /* compra de agora */
+    ordem: 6, /* ordem que ele deu em 30/12 */
     chaves: ['colchao'],
     criterios: [
       'Firme: a mão não afunda. Espuma D28 ou mais (D33 se couber no orçamento).',
@@ -7876,6 +7893,8 @@ const GUIAS = [
   },
   {
     id: 'comoda', nome: 'Cômoda ou organizador',
+    peso: 1, /* compra de agora */
+    ordem: 2, /* ordem que ele deu em 30/12 */
     chaves: ['comoda', 'organizador de roupas', 'guarda-roupa'],
     criterios: [
       'Gavetas ou prateleiras com trava e cantos arredondados.',
@@ -7908,6 +7927,8 @@ const GUIAS = [
   },
   {
     id: 'carrinho', nome: 'Carrinho',
+    peso: 1, /* compra de agora */
+    ordem: 3, /* ordem que ele deu em 30/12 */
     chaves: ['carrinho'],
     criterios: [
       'Selo do Inmetro e reclínio total (posição horizontal) para o recém-nascido.',
@@ -7925,6 +7946,8 @@ const GUIAS = [
   },
   {
     id: 'bebeconforto', nome: 'Bebê-conforto',
+    peso: 1, /* compra de agora */
+    ordem: 4, /* ordem que ele deu em 30/12 */
     chaves: ['bebe-conforto', 'bebe conforto'],
     criterios: [
       'Selo do Inmetro e etiqueta com data de validade legível.',
@@ -7942,6 +7965,8 @@ const GUIAS = [
   },
   {
     id: 'banheira', nome: 'Banheira',
+    peso: 1, /* compra de agora */
+    ordem: 5, /* ordem que ele deu em 30/12 */
     chaves: ['banheira'],
     criterios: [
       'Apoio antiderrapante no fundo e bordas arredondadas.',
@@ -7958,6 +7983,8 @@ const GUIAS = [
   },
   {
     id: 'fralda', nome: 'Fralda descartável',
+    peso: 1, /* compra de agora */
+    ordem: 7, /* ordem que ele deu em 30/12 */
     chaves: ['fralda descartavel'],
     criterios: [
       'Tamanho pelo peso do bebê, não pela idade.',
@@ -8398,7 +8425,7 @@ const { NIVEIS, LOJAS_BUSCA, guiaDoItem, linkBusca, termoBusca } = __m['js/guiaE
 
 
 
-let view = 'grade';
+let view = (typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 560) ? 'cards' : 'grade';
 let activeFilters = new Set();
 let query = '';
 let editFilters = false;
@@ -8478,6 +8505,8 @@ function renderEnxovalView(root, ctx) {
         <button type="button" class="btn btn-primary" id="btn-new">${icon('plus')} Item</button>
       </div>
     </div>
+
+    ${proximasHtml(state)}
 
     <div class="stat-strip">
       <div class="stat"><span class="stat-label">Progresso</span><span class="stat-val">${progress.pct}%</span>
@@ -8618,6 +8647,20 @@ function renderEnxovalView(root, ctx) {
       });
     };
   });
+
+  const prox = root.querySelector('#prox');
+  if (prox) {
+    prox.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-prox-busca],[data-prox-dec],[data-prox-compra]');
+      if (!b) return;
+      const item = liveItem(ctx, b.dataset.proxBusca || b.dataset.proxDec || b.dataset.proxCompra);
+      if (!item) return;
+      if (b.dataset.proxCompra) openItemQuick(ctx, item);
+      else if (b.dataset.proxDec) openOffersModal(ctx, item);
+      else openItemBusca(ctx, item);
+    });
+    root.querySelector('#prox-all').onclick = () => openBuscaOfertas(ctx);
+  }
 
   drawCategories(root.querySelector('#cats-panel'), ctx, categories);
   drawList(root.querySelector('#ex-list'), ctx, visible);
@@ -9125,6 +9168,94 @@ function openCapModal(ctx) {
   });
 }
 
+/* ------------------------ próximas compras ------------------------ */
+
+function proximasListas(state) {
+  const items = (state.enxovalItems || []).filter((i) => i.priority === 'Antes do parto' && getItemQuantities(i).missingQty > 0);
+  const escolhidoDe = (i) => (i.offers || []).find((o) => o.id === i.selectedOfferId) || null;
+  const comprar = items.filter((i) => escolhidoDe(i));
+  const decidir = items.filter((i) => (i.offers || []).length > 0 && !escolhidoDe(i));
+  const buscar = items.filter((i) => {
+    if ((i.offers || []).length) return false;
+    const g = guiaDoItem(i);
+    return Boolean(g) && !String(g.id).startsWith('cat-');
+  });
+  const ordem = new Map((state.enxovalCategories || []).map((c, idx) => [c, idx]));
+  const peso = (i) => { const g = guiaDoItem(i); return g && g.peso ? g.peso : 2; };
+  const ordemGuia = (i) => { const g = guiaDoItem(i); return g && g.ordem ? g.ordem : 99; };
+  const by = (a, b) => peso(a) - peso(b)
+    || ordemGuia(a) - ordemGuia(b)
+    || (ordem.has(a.category) ? ordem.get(a.category) : 99) - (ordem.has(b.category) ? ordem.get(b.category) : 99)
+    || String(a.name).localeCompare(String(b.name));
+  return { comprar: [...comprar].sort(by), decidir: [...decidir].sort(by), buscar: [...buscar].sort(by), pendentes: items.length };
+}
+
+function proximasHtml(state) {
+  const { comprar, decidir, buscar, pendentes } = proximasListas(state);
+  const MAX = 5;
+  const linhas = [];
+  const titulo = (item) => `${esc(item.name)}${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}`;
+
+  const usarComprar = comprar.slice(0, 2);
+  for (const item of usarComprar) {
+    const o = (item.offers || []).find((x) => x.id === item.selectedOfferId) || {};
+    const m = getOfferMetrics(o);
+    const preco = m.comparable
+      ? formatBRL(m.totalWithShippingCents)
+      : Number.isInteger(o.packagePriceCents) ? formatBRL(o.packagePriceCents) : 'preço a conferir';
+    linhas.push(`<div class="prox-row">
+      <div class="prox-main">
+        <p class="prox-title">${titulo(item)}</p>
+        <p class="help-text">Escolhido: <strong>${esc(o2name(o))}</strong> · ${preco} · falta comprar</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" data-prox-compra="${esc(item.id)}">Comprar</button>
+      </div>
+    </div>`);
+  }
+
+  let espaco = MAX - linhas.length;
+  const usarDecidir = decidir.slice(0, Math.min(2, espaco));
+  for (const item of usarDecidir) {
+    const sum = candidateSummary(item);
+    const preco = sum.cheapestCents !== null ? ` · mais barato <strong>${formatBRL(sum.cheapestCents)}</strong>` : '';
+    linhas.push(`<div class="prox-row">
+      <div class="prox-main">
+        <p class="prox-title">${titulo(item)}</p>
+        <p class="help-text">${sum.count} oferta${sum.count === 1 ? '' : 's'}${preco} · falta escolher qual vai para o orçamento</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" data-prox-dec="${esc(item.id)}">Decidir</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-prox-busca="${esc(item.id)}" aria-label="Buscar ${esc(item.name)}">${icon('search')}</button>
+      </div>
+    </div>`);
+  }
+
+  espaco = MAX - linhas.length;
+  for (const item of buscar.slice(0, Math.max(0, espaco))) {
+    const guia = guiaDoItem(item);
+    const bom = guia && guia.niveis ? guia.niveis.bom : null;
+    linhas.push(`<div class="prox-row">
+      <div class="prox-main">
+        <p class="prox-title">${titulo(item)}</p>
+        <p class="help-text">${bom ? `<strong>Bom:</strong> ${esc(bom.resumo)}` : esc((guia && guia.criterios && guia.criterios[0]) || 'ainda sem oferta')}</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary btn-sm" data-prox-busca="${esc(item.id)}">${icon('search')} Buscar</button>
+      </div>
+    </div>`);
+  }
+
+  if (!linhas.length) return '';
+  return `<section class="card card-tight proximas" id="prox">
+    <div class="section-head" style="margin-bottom:.2rem">
+      <div><p class="eyebrow">Próximas compras</p><h3 style="margin:0;font-size:1.05rem">O que comprar agora</h3></div>
+      <button type="button" class="btn btn-ghost btn-sm" id="prox-all">Ver todas (${pendentes})</button>
+    </div>
+    ${linhas.join('')}
+  </section>`;
+}
+
 /* --------------------------- guia e busca de ofertas --------------------------- */
 
 const normBusca = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -9175,10 +9306,24 @@ function openItemBusca(ctx, item, nivelId = 'bom') {
       <input id="bs-q" type="text" value="${esc(termo)}" autocomplete="off">
     </div>
     <div class="chip-row" id="bs-lojas"></div>
-    <div class="btn-row">
-      <button type="button" class="btn btn-primary btn-sm" id="bs-reg">${icon('plus')} Registrar oferta</button>
-      ${sum.count ? `<button type="button" class="btn btn-secondary btn-sm" id="bs-ver">Ver ${sum.count} oferta${sum.count === 1 ? '' : 's'} registrada${sum.count === 1 ? '' : 's'}</button>` : ''}
+    <div class="quick-offer">
+      <p class="quick-title">Oferta rápida</p>
+      <div class="form-field"><label for="qo-url">Link do anúncio (opcional)</label>
+        <div class="inline-input"><input id="qo-url" type="text" inputmode="url" placeholder="www.loja.com.br/produto" autocomplete="off"><button type="button" class="btn btn-secondary btn-sm" id="qo-paste">Colar</button></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label for="qo-price">Preço (R$)</label><input id="qo-price" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+        <div class="form-field"><label for="qo-ship">Frete (R$)</label><input id="qo-ship" type="text" inputmode="decimal" placeholder="vazio = a conferir" autocomplete="off"></div>
+        ${isDiaperItem(item) ? `<div class="form-field"><label for="qo-units">Unidades no pacote</label><input id="qo-units" type="number" min="1" step="1" placeholder="ex.: 74"></div>` : ''}
+      </div>
+      <p class="help-text" id="qo-loja" style="margin:0">Loja: a conferir pelo link</p>
+      <p class="field-error" id="qo-err" role="alert"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="qo-save">${icon('check')} Salvar oferta</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="qo-full">Formulário completo</button>
+      </div>
     </div>
+    ${sum.count ? `<div class="btn-row"><button type="button" class="btn btn-secondary btn-sm" id="bs-ver">Ver ${sum.count} oferta${sum.count === 1 ? '' : 's'} registrada${sum.count === 1 ? '' : 's'}</button></div>` : ''}
   </div>`, (body, close) => {
     const desenhaLojas = () => {
       const q = body.querySelector('#bs-q').value.trim() || item.name;
@@ -9191,9 +9336,78 @@ function openItemBusca(ctx, item, nivelId = 'bom') {
     body.querySelectorAll('[data-nivel]').forEach((b) => {
       b.onclick = () => { close(); openItemBusca(ctx, item, b.dataset.nivel); };
     });
-    body.querySelector('#bs-reg').onclick = () => {
+    const qUrl = body.querySelector('#qo-url');
+    const qPrice = body.querySelector('#qo-price');
+    const qShip = body.querySelector('#qo-ship');
+    const qUnits = body.querySelector('#qo-units');
+    const qLoja = body.querySelector('#qo-loja');
+    const qErr = body.querySelector('#qo-err');
+    qUrl.oninput = () => {
+      const hit = recognizeStoreFromUrl(qUrl.value);
+      qLoja.textContent = qUrl.value.trim()
+        ? (hit.valid ? `Loja: ${hit.store || hit.hostname}` : 'Loja: link não reconhecido')
+        : 'Loja: a conferir pelo link';
+    };
+    body.querySelector('#qo-paste').onclick = async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim()) {
+          qUrl.value = txt.trim();
+          qUrl.dispatchEvent(new Event('input', { bubbles: true }));
+          qErr.textContent = '';
+        } else {
+          qErr.textContent = 'A área de transferência está vazia.';
+        }
+      } catch (err) {
+        qErr.textContent = 'Não consegui ler a área de transferência. Cole o link no campo.';
+      }
+    };
+    body.querySelector('#qo-save').onclick = () => {
+      const hit = recognizeStoreFromUrl(qUrl.value);
+      const p = parseBRLToCents(qPrice.value);
+      const f = parseBRLToCents(qShip.value);
+      const unidades = qUnits ? Number(qUnits.value) : 1;
+      if (qUrl.value.trim() && !hit.valid) { qErr.textContent = 'Link inválido.'; return; }
+      if (p.invalid || p.empty || p.cents <= 0) { qErr.textContent = 'Informe o preço da oferta.'; return; }
+      if (f.invalid) { qErr.textContent = 'Frete inválido.'; return; }
+      if (qUnits && (!Number.isInteger(unidades) || unidades < 1)) { qErr.textContent = 'Informe as unidades do pacote.'; return; }
+      const rec = {
+        id: generateId('off'),
+        name: '',
+        store: hit.valid ? hit.store : '',
+        url: hit.valid ? hit.url : '',
+        packagePriceCents: p.cents,
+        unitsPerPackage: qUnits ? unidades : 1,
+        shippingCents: f.empty ? null : f.cents,
+        diaperSize: isDiaperItem(item) ? (item.size || '') : '',
+        note: '',
+        favorite: false,
+        reviewConfirmed: isDiaperItem(item) ? Boolean(qUnits) : true,
+        tier: nivel.id,
+        seenAt: new Date().toISOString(),
+      };
+      const ok = ctx.updateState((s) => {
+        const t = s.enxovalItems.find((x) => x.id === item.id);
+        if (t) t.offers.push(rec);
+      });
+      if (!ok) return;
       close();
-      openOfferModal(ctx, item, { tier: nivel.id });
+      toast(f.empty ? 'Oferta salva. Falta o frete para entrar no orçamento.' : 'Oferta salva.');
+      const fresh = liveItem(ctx, item.id);
+      if (fresh) openOffersModal(ctx, fresh);
+    };
+    body.querySelector('#qo-full').onclick = () => {
+      const hit = recognizeStoreFromUrl(qUrl.value);
+      const p = parseBRLToCents(qPrice.value);
+      const f = parseBRLToCents(qShip.value);
+      close();
+      openOfferModal(ctx, item, {
+        tier: nivel.id,
+        store: hit.valid ? hit.store : '',
+        url: hit.valid ? hit.url : '',
+        packagePriceCents: p.invalid || p.empty ? null : p.cents,
+        shippingCents: f.invalid || f.empty ? null : f.cents,
+      });
     };
     body.querySelector('#bs-ver')?.addEventListener('click', () => { close(); openOffersModal(ctx, item); });
   });
@@ -10241,7 +10455,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v12.0. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v12.1. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -13756,7 +13970,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '12.0';
+const APP_VERSION = '12.1';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;
