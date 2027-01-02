@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Diário do Condado · versão 12.1 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
+<!-- Diário do Condado · versão 12.2 · arquivo único (HTML + CSS + JS). Sem dependências externas. -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
@@ -299,7 +299,7 @@ button svg, summary svg { width: 1em; height: 1em; flex: none; }
   padding: .7rem .85rem; box-shadow: var(--shadow-xs);
 }
 .stat-label { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-faint); font-weight: 700; }
-.stat-val { display: block; font-family: var(--font-num); font-size: 1.22rem; font-weight: 700; margin-top: .15rem; }
+.stat-val { display: block; font-family: var(--font-num); font-size: 1.22rem; font-weight: 700; margin-top: .15rem; overflow-wrap: anywhere; word-break: break-word; font-variant-numeric: tabular-nums; }
 .stat-note { display: block; font-size: .74rem; color: var(--ink-soft); margin-top: .1rem; overflow-wrap: anywhere; }
 .stat.warn { background: var(--warn-tint); border-color: #EBD7AE; }
 .stat.ok { background: var(--ok-tint); border-color: #CBE0CB; }
@@ -858,6 +858,7 @@ p { text-wrap: pretty; }
   font-size: 1.4rem; font-weight: 700; letter-spacing: -.025em;
   margin-top: .2rem; line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere; word-break: break-word;
 }
 .stat-note { font-size: .755rem; color: var(--ink-soft); margin-top: .22rem; line-height: 1.35; }
 .stat.warn { --accent: var(--warn); background: linear-gradient(170deg, #FFFCF3, var(--warn-tint)); }
@@ -2023,6 +2024,15 @@ a.chip { text-decoration: none; }
 .guia-pontos li::marker { color: var(--moss-2); }
 .guia-alerta { font-size: .82rem; color: var(--clay); background: var(--clay-tint); border: 1px solid #EBD0C7; border-radius: var(--r-sm); padding: .45rem .6rem; margin: .2rem 0 0; }
 /* ---------- próximas compras e oferta rápida ---------- */
+.prox-band { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: .7rem 0 .1rem; font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--moss); }
+.prox-band:first-of-type { margin-top: .15rem; }
+.prox-band-n { font-family: var(--font-num); background: var(--moss-tint); color: var(--moss); border: 1px solid #CBE0CB; border-radius: var(--r-pill); padding: .04rem .45rem; font-size: .68rem; letter-spacing: .02em; text-transform: none; }
+.prox-price { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: .18rem 0 0; font-family: var(--font-num); font-size: 1.04rem; font-weight: 700; color: var(--ink); }
+.prox-pill { font-family: var(--font-sans); font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; background: var(--warn-tint); color: var(--warn); border: 1px solid #EBD7AE; border-radius: var(--r-pill); padding: .1rem .42rem; }
+.prox-inline-price { font-family: var(--font-num); font-weight: 700; color: var(--ink); }
+.prox-row-buy { background: linear-gradient(90deg, rgba(46, 74, 51, 0.045), transparent 70%); }
+.stat-bar { display: block; height: 6px; border-radius: var(--r-pill); background: var(--line); margin-top: .45rem; overflow: hidden; }
+.stat-bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--moss-2), var(--moss)); }
 .proximas { background: linear-gradient(180deg, var(--surface), var(--moss-tint)); border-color: #CBE0CB; }
 .prox-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--line); }
 .prox-row:first-of-type { border-top: none; }
@@ -2034,6 +2044,11 @@ a.chip { text-decoration: none; }
 @media (max-width: 560px) {
   .prox-row { flex-wrap: wrap; }
   .prox-row .btn-row { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 480px) {
+  .stat-val { font-size: clamp(1.02rem, 4.4vw, 1.4rem); }
+  .stat { padding: .78rem .8rem .72rem; }
+  .stat-note { font-size: .71rem; }
 }
 </style>
 </head>
@@ -2053,7 +2068,7 @@ a.chip { text-decoration: none; }
       <div class="sidebar-footer">
         <span class="dot-live" aria-hidden="true"></span>
         <span>Salvo neste navegador. Sem login, sem nuvem.</span>
-        <span class="app-version">v12.1</span>
+        <span class="app-version">v12.2</span>
       </div>
     </aside>
 
@@ -8510,11 +8525,12 @@ function renderEnxovalView(root, ctx) {
 
     <div class="stat-strip">
       <div class="stat"><span class="stat-label">Progresso</span><span class="stat-val">${progress.pct}%</span>
+        <span class="stat-bar"><span style="width:${Math.max(2, progress.pct)}%"></span></span>
         <span class="stat-note">${progress.owned}/${progress.planned} peças · ${progress.done}/${progress.items} itens completos</span></div>
       <div class="stat ${progress.missing ? '' : 'ok'}"><span class="stat-label">Faltando</span><span class="stat-val">${progress.missing}</span><span class="stat-note">peças para completar</span></div>
       <div class="stat"><span class="stat-label">Já pago</span><span class="stat-val">${formatBRL(budget.paidCents)}</span>
         <span class="stat-note">${formatBRL(budget.openInstallmentsCents)} em parcelas abertas</span></div>
-      <div class="stat"><span class="stat-label">Previsão</span><span class="stat-val">${formatBRL(budget.forecastCents)}</span>
+      <div class="stat ${budget.isPartial ? 'warn' : ''}"><span class="stat-label">Previsão</span><span class="stat-val">${formatBRL(budget.forecastCents)}</span>
         <span class="stat-note">${budget.isPartial ? 'parcial: há itens a cotar' : budget.capCents !== null ? `teto ${formatBRL(budget.capCents)}` : 'sem teto definido'}</span></div>
     </div>
 
@@ -8651,15 +8667,21 @@ function renderEnxovalView(root, ctx) {
   const prox = root.querySelector('#prox');
   if (prox) {
     prox.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-prox-busca],[data-prox-dec],[data-prox-compra]');
+      const b = e.target.closest('[data-prox-busca],[data-prox-dec],[data-prox-compra],[data-prox-comprei]');
       if (!b) return;
-      const item = liveItem(ctx, b.dataset.proxBusca || b.dataset.proxDec || b.dataset.proxCompra);
+      const item = liveItem(ctx, b.dataset.proxBusca || b.dataset.proxDec || b.dataset.proxCompra || b.dataset.proxComprei);
       if (!item) return;
+      if (b.dataset.proxComprei) {
+        const purchase = { id: generateId('buy'), qty: 1, mode: 'avista', totalCents: null, date: todayLocalISO(), qtyOnly: true, installments: [] };
+        const ok = ctx.updateState((s) => { const t = s.enxovalItems.find((i) => i.id === item.id); if (t) t.purchases.push(purchase); });
+        if (ok) toast('+1 comprado', { label: 'Desfazer', run: () => ctx.updateState((s) => { const i = s.enxovalItems.find((x) => x.id === item.id); if (i) i.purchases = i.purchases.filter((p) => p.id !== purchase.id); }) });
+        return;
+      }
       if (b.dataset.proxCompra) openItemQuick(ctx, item);
       else if (b.dataset.proxDec) openOffersModal(ctx, item);
       else openItemBusca(ctx, item);
     });
-    root.querySelector('#prox-all').onclick = () => openBuscaOfertas(ctx);
+    root.querySelector('#prox-all').onclick = () => openBuscaOfertas(ctx, 'comprar', '', 12, 'proximas');
   }
 
   drawCategories(root.querySelector('#cats-panel'), ctx, categories);
@@ -9180,6 +9202,7 @@ function proximasListas(state) {
     const g = guiaDoItem(i);
     return Boolean(g) && !String(g.id).startsWith('cat-');
   });
+  const semGuia = items.filter((i) => !(i.offers || []).length && !buscar.includes(i));
   const ordem = new Map((state.enxovalCategories || []).map((c, idx) => [c, idx]));
   const peso = (i) => { const g = guiaDoItem(i); return g && g.peso ? g.peso : 2; };
   const ordemGuia = (i) => { const g = guiaDoItem(i); return g && g.ordem ? g.ordem : 99; };
@@ -9187,7 +9210,7 @@ function proximasListas(state) {
     || ordemGuia(a) - ordemGuia(b)
     || (ordem.has(a.category) ? ordem.get(a.category) : 99) - (ordem.has(b.category) ? ordem.get(b.category) : 99)
     || String(a.name).localeCompare(String(b.name));
-  return { comprar: [...comprar].sort(by), decidir: [...decidir].sort(by), buscar: [...buscar].sort(by), pendentes: items.length };
+  return { comprar: [...comprar].sort(by), decidir: [...decidir].sort(by), buscar: [...buscar].sort(by).concat([...semGuia].sort(by)), pendentes: items.length };
 }
 
 function proximasHtml(state) {
@@ -9196,26 +9219,32 @@ function proximasHtml(state) {
   const linhas = [];
   const titulo = (item) => `${esc(item.name)}${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}`;
 
+  let rows = 0;
   const usarComprar = comprar.slice(0, 2);
+  if (usarComprar.length) linhas.push(`<p class="prox-band">Para comprar agora<span class="prox-band-n">${comprar.length}</span></p>`);
   for (const item of usarComprar) {
     const o = (item.offers || []).find((x) => x.id === item.selectedOfferId) || {};
     const m = getOfferMetrics(o);
     const preco = m.comparable
       ? formatBRL(m.totalWithShippingCents)
       : Number.isInteger(o.packagePriceCents) ? formatBRL(o.packagePriceCents) : 'preço a conferir';
-    linhas.push(`<div class="prox-row">
+    linhas.push(`<div class="prox-row prox-row-buy">
       <div class="prox-main">
         <p class="prox-title">${titulo(item)}</p>
-        <p class="help-text">Escolhido: <strong>${esc(o2name(o))}</strong> · ${preco} · falta comprar</p>
+        <p class="help-text">Escolhido: <strong>${esc(o2name(o))}</strong>${o.store ? ` · ${esc(o.store)}` : ''}</p>
+        <p class="prox-price">${preco}<span class="prox-pill">falta comprar</span></p>
       </div>
       <div class="btn-row">
-        <button type="button" class="btn btn-primary btn-sm" data-prox-compra="${esc(item.id)}">Comprar</button>
+        <button type="button" class="btn btn-primary btn-sm" data-prox-comprei="${esc(item.id)}">${icon('check')} Comprei</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-prox-compra="${esc(item.id)}" aria-label="Abrir ${esc(item.name)}">${icon('edit')}</button>
       </div>
     </div>`);
+    rows += 1;
   }
 
-  let espaco = MAX - linhas.length;
+  let espaco = MAX - rows;
   const usarDecidir = decidir.slice(0, Math.min(2, espaco));
+  if (usarDecidir.length) linhas.push(`<p class="prox-band">Falta decidir<span class="prox-band-n">${decidir.length}</span></p>`);
   for (const item of usarDecidir) {
     const sum = candidateSummary(item);
     const preco = sum.cheapestCents !== null ? ` · mais barato <strong>${formatBRL(sum.cheapestCents)}</strong>` : '';
@@ -9229,10 +9258,13 @@ function proximasHtml(state) {
         <button type="button" class="btn btn-ghost btn-sm" data-prox-busca="${esc(item.id)}" aria-label="Buscar ${esc(item.name)}">${icon('search')}</button>
       </div>
     </div>`);
+    rows += 1;
   }
 
-  espaco = MAX - linhas.length;
-  for (const item of buscar.slice(0, Math.max(0, espaco))) {
+  espaco = MAX - rows;
+  const usarBuscar = buscar.slice(0, Math.max(0, espaco));
+  if (usarBuscar.length) linhas.push(`<p class="prox-band">Falta buscar<span class="prox-band-n">${buscar.length}</span></p>`);
+  for (const item of usarBuscar) {
     const guia = guiaDoItem(item);
     const bom = guia && guia.niveis ? guia.niveis.bom : null;
     linhas.push(`<div class="prox-row">
@@ -9244,6 +9276,7 @@ function proximasHtml(state) {
         <button type="button" class="btn btn-secondary btn-sm" data-prox-busca="${esc(item.id)}">${icon('search')} Buscar</button>
       </div>
     </div>`);
+    rows += 1;
   }
 
   if (!linhas.length) return '';
@@ -9413,7 +9446,7 @@ function openItemBusca(ctx, item, nivelId = 'bom') {
   });
 }
 
-function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12) {
+function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12, modo = 'categoria') {
   const state = liveState(ctx);
   const items = state.enxovalItems || [];
   const ordemCat = new Map((state.enxovalCategories || []).map((c, idx) => [c, idx]));
@@ -9467,6 +9500,39 @@ function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12) {
     </div>`;
   };
 
+  const linhaProx = (item, tipo) => {
+    const sum = candidateSummary(item);
+    if (tipo === 'comprar') {
+      const o = (item.offers || []).find((x) => x.id === item.selectedOfferId) || {};
+      const m = getOfferMetrics(o);
+      const total = m.comparable ? formatBRL(m.totalWithShippingCents) : Number.isInteger(o.packagePriceCents) ? formatBRL(o.packagePriceCents) : 'preço a conferir';
+      return `<div class="list-item">
+        <div class="li-main"><div>
+          <strong>${esc(item.name)}</strong>${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}
+          <p class="help-text" style="margin:0">Escolhido: <strong>${esc(o2name(o))}</strong>${o.store ? ` · ${esc(o.store)}` : ''} · <span class="prox-inline-price">${total}</span></p>
+        </div></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" data-comprei-item="${esc(item.id)}">${icon('check')} Comprei</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-item="${esc(item.id)}" aria-label="Abrir ${esc(item.name)}">${icon('edit')}</button>
+        </div>
+      </div>`;
+    }
+    if (tipo === 'decidir') {
+      const preco = sum.cheapestCents !== null ? ` · mais barato <strong>${formatBRL(sum.cheapestCents)}</strong>` : '';
+      return `<div class="list-item">
+        <div class="li-main"><div>
+          <strong>${esc(item.name)}</strong>${item.size ? ` <span class="badge">${esc(item.size)}</span>` : ''}
+          <p class="help-text" style="margin:0">${sum.count} oferta${sum.count === 1 ? '' : 's'}${preco} · falta escolher</p>
+        </div></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" data-offers-item="${esc(item.id)}">Escolher</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-busca-item="${esc(item.id)}" aria-label="Buscar ${esc(item.name)}">${icon('search')}</button>
+        </div>
+      </div>`;
+    }
+    return linhaItem(item);
+  };
+
   openModal('Busca de ofertas', `<div class="stack">
     <div class="segmented" role="group" aria-label="O que mostrar">
       <button type="button" data-aba="comprar" class="${aba === 'comprar' ? 'active' : ''}">Para comprar (${pendentes.length})</button>
@@ -9481,6 +9547,25 @@ function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12) {
     const desenha = () => {
       const q = normBusca(body.querySelector('#bo-q').value);
       if (aba === 'comprar') {
+        if (modo === 'proximas') {
+          const pl = proximasListas(state);
+          const plano = [
+            ...pl.comprar.map((i) => ({ i, tipo: 'comprar' })),
+            ...pl.decidir.map((i) => ({ i, tipo: 'decidir' })),
+            ...pl.buscar.map((i) => ({ i, tipo: 'buscar' })),
+          ].filter((r) => !q || normBusca(`${r.i.name} ${r.i.category} ${r.i.size}`).includes(q));
+          const vis = plano.slice(0, mostra);
+          const grupos = [];
+          for (const r of vis) {
+            if (!grupos.length || grupos[grupos.length - 1].tipo !== r.tipo) grupos.push({ tipo: r.tipo, itens: [] });
+            grupos[grupos.length - 1].itens.push(r.i);
+          }
+          const rotulo = { comprar: 'Para comprar agora', decidir: 'Falta decidir', buscar: 'Falta buscar' };
+          lista.innerHTML = `<p class="help-text">Na ordem de prioridade do enxoval: primeiro o que já tem oferta escolhida, depois o que falta escolher, depois o que falta buscar.</p>
+            ${plano.length ? grupos.map((g) => `<div class="divider-label"><span class="prox-band-n">${rotulo[g.tipo]}</span> · ${plano.filter((x) => x.tipo === g.tipo).length}</div>${g.itens.map((i) => linhaProx(i, g.tipo)).join('')}`).join('') : '<p class="help-text">Nada pendente com esse filtro.</p>'}
+            ${plano.length > mostra ? `<button type="button" class="btn btn-ghost btn-sm" data-mais="1">Mostrar mais ${plano.length - mostra}</button>` : ''}`;
+          return;
+        }
         const filtrados = q ? pendentes.filter((i) => normBusca(`${i.name} ${i.category} ${i.size}`).includes(q)) : pendentes;
         const grupos = new Map();
         for (const item of filtrados.slice(0, mostra)) {
@@ -9500,11 +9585,36 @@ function openBuscaOfertas(ctx, aba = 'comprar', filtro = '', limite = 12) {
 
     body.querySelector('#bo-q').oninput = desenha;
     body.querySelectorAll('[data-aba]').forEach((b) => {
-      b.onclick = () => { const filtroAtual = body.querySelector('#bo-q').value; close(); openBuscaOfertas(ctx, b.dataset.aba, filtroAtual, limite); };
+      b.onclick = () => { const filtroAtual = body.querySelector('#bo-q').value; close(); openBuscaOfertas(ctx, b.dataset.aba, filtroAtual, limite, modo); };
     });
     lista.addEventListener('click', (e) => {
       const mais = e.target.closest('[data-mais]');
       if (mais) { mostra += 20; desenha(); return; }
+      const comprei = e.target.closest('[data-comprei-item]');
+      if(comprei) {
+        const item = liveItem(ctx, comprei.dataset.compreiItem);
+        if (item) {
+          const purchase = { id: generateId('buy'), qty: 1, mode: 'avista', totalCents: null, date: todayLocalISO(), qtyOnly: true, installments: [] };
+          const ok = ctx.updateState((s) => { const t = s.enxovalItems.find((i) => i.id === item.id); if (t) t.purchases.push(purchase); });
+          if (ok) {
+            close();
+            toast('+1 comprado', { label: 'Desfazer', run: () => ctx.updateState((s) => { const i = s.enxovalItems.find((x) => x.id === item.id); if (i) i.purchases = i.purchases.filter((p) => p.id !== purchase.id); }) });
+          }
+        }
+        return;
+      }
+      const quick = e.target.closest('[data-quick-item]');
+      if (quick) {
+        const item = liveItem(ctx, quick.dataset.quickItem);
+        if (item) { close(); openItemQuick(ctx, item); }
+        return;
+      }
+      const escOferta = e.target.closest('[data-offers-item]');
+      if (escOferta) {
+        const item = liveItem(ctx, escOferta.dataset.offersItem);
+        if (item) { close(); openOffersModal(ctx, item); }
+        return;
+      }
       const busca = e.target.closest('[data-busca-item]');
       if (busca) {
         const item = liveItem(ctx, busca.dataset.buscaItem);
@@ -10455,7 +10565,7 @@ function renderSettingsView(root, ctx) {
 
       <section class="card">
         <h3>Sobre este app</h3>
-        <p class="help-text">Versão v12.1. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
+        <p class="help-text">Versão v12.2. O número muda a cada atualização, para você conferir se o seu aparelho já pegou a nova.</p>
         <p class="help-text">${(window.__diarioApp && window.__diarioApp.isInstalledApp())
           ? 'Aberto como app instalado: tela cheia, sem barra do navegador.'
           : 'Aberto no navegador. No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para abrir em tela cheia.'}</p>
@@ -13970,7 +14080,7 @@ function closeMoreSheet() {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreSheet(); });
 
 /* ------------------ v10.9: app instalável, versão na tela e lembrete de backup ------------------ */
-const APP_VERSION = '12.1';
+const APP_VERSION = '12.2';
 const BACKUP_KEY = 'diario-ultimo-backup';
 const BACKUP_EVERY_DAYS = 14;
 const BACKUP_SNOOZE_DAYS = 7;
